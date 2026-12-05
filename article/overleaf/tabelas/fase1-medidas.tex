@@ -1,0 +1,18 @@
+% Fase 1: medidas do teste final (JWE cifrado no relógio e decifrado no servidor).
+\begin{table}[htbp]
+  \centering
+  \caption{Medidas da Fase 1: cifra JWE no relógio e transporte até o servidor (1 amostra, 20 nov. 2026).}
+  \label{tab:fase1-medidas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}Lr@{}}
+    \toprule
+    \textbf{Medida} & \textbf{Valor} \\
+    \midrule
+    Cifrar JWE de 43 bytes no relógio (3 blocos AES + 6 compressões SHA-256) & \textbf{143 ms} \\
+    Gerar IV de 16 bytes (keygen do firmware + 1 SHA-256) & \textbf{349 ms} \\
+    Side Service $\rightarrow$ servidor $\rightarrow$ Side Service & 189--1.238 ms \\
+    Criação no relógio $\rightarrow$ chegada no celular & $\approx$ 1,5 s \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\footnotesize Fonte: elaborado pelo autor (2026).
+\end{table}

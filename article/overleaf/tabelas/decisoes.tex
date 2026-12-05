@@ -1,0 +1,21 @@
+% Fase 2: decisões de projeto.
+\begin{table}[htbp]
+  \centering
+  \caption{Decisões de projeto da Fase 2 e seus motivos.}
+  \label{tab:decisoes}
+  \small
+  \begin{tabularx}{\linewidth}{@{}LL@{}}
+    \toprule
+    \textbf{Decisão} & \textbf{Motivo} \\
+    \midrule
+    Usar o tipo real \texttt{TransferWithAuthorization} desde o início & Mesma complexidade no relógio; nada a refazer na fase de pagamento \\
+    Domínio EIP-712 fixo no relógio & O celular é um canal não confiável \\
+    Testar bibliotecas prontas (\texttt{elliptic}, \texttt{js-sha3}, \texttt{bn.js}) antes de implementar à mão & Medir viabilidade e custo rapidamente \\
+    \textbf{Fase de teste:} chave digitada no celular e entregue ao relógio & Testar a assinatura antes de resolver geração e guarda da chave no relógio \\
+    \textbf{Fase de teste:} endereço calculado no celular & No relógio custou 19,6 s; um endereço falso só causa negação de serviço (a assinatura continua sendo da chave do relógio e o contrato recusa um \texttt{from} errado) \\
+    Reaproveitar a curva montada na sessão & A curva e as tabelas do ponto gerador são públicas; segredos (chave, nonce \texttt{k}) não são reaproveitados \\
+    Migalhas em arquivo antes de cada etapa & Se o relógio reiniciar, a próxima abertura mostra em que etapa parou \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\footnotesize Fonte: elaborado pelo autor (2026).
+\end{table}

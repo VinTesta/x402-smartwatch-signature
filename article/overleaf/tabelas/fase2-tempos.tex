@@ -1,0 +1,20 @@
+% Fase 2: tempos por etapa da assinatura EIP-712 no relógio.
+\begin{table}[htbp]
+  \centering
+  \caption{Tempos por etapa da assinatura EIP-712 no Bip 6 (24 nov. 2026) comparados com o QuickJS no desktop.}
+  \label{tab:fase2-tempos}
+  \small
+  \begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+    \toprule
+    \textbf{Etapa no Bip 6} & \textbf{Amostra 1} & \textbf{Amostra 2} & \textbf{QuickJS no desktop} & \textbf{Fator} \\
+    \midrule
+    Hash EIP-712 (Keccak-256 + codificação ABI) & \textbf{0,19 s} & \textbf{0,17 s} & 3,5 ms & $\sim$55$\times$ \\
+    Montar a curva (\texttt{new EC('secp256k1')}, 1 vez por sessão) & \textbf{13,6 s} & \textbf{13,6 s} & 34 ms & $\sim$400$\times$ \\
+    Assinar (\texttt{sign}) & \textbf{21,6 s} & \textbf{20,8 s} & 35 ms & $\sim$620$\times$ \\
+    Derivar o endereço (\texttt{getPublic}; depois movido ao celular) & \textbf{19,6 s} & --- & 28 ms & $\sim$700$\times$ \\
+    Enviar ao servidor e receber o veredito (BLE + HTTPS 0,26 s) & --- & \textbf{0,62 s} & --- & --- \\
+    Do toque ao resultado & 56,0 s & \textbf{22,0 s} & --- & --- \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\footnotesize Fonte: elaborado pelo autor (2026). Na amostra 2 a curva já estava montada e o endereço veio do celular.
+\end{table}

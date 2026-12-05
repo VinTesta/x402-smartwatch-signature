@@ -1,0 +1,19 @@
+% Fase 1: o runtime não é o que a documentação descreve.
+\begin{table}[htbp]
+  \centering
+  \caption{Recursos do runtime JS no Bip 6 comparados com a documentação do Zepp OS.}
+  \label{tab:runtime}
+  \small
+  \begin{tabularx}{\linewidth}{@{}Lll@{}}
+    \toprule
+    \textbf{Recurso} & \textbf{Bip 6} & \textbf{Documentação} \\
+    \midrule
+    Sintaxe ES2020 (\texttt{?.}, \texttt{??}, \texttt{**}, \texttt{async}, classes) & compila & ``ES6'' \\
+    \texttt{Promise}, \texttt{setTimeout} & \textbf{existem} & ``não suportados'' \\
+    \texttt{TextEncoder}/\texttt{TextDecoder}, \texttt{atob}/\texttt{btoa}, \texttt{eval} & ausentes & --- \\
+    \texttt{Uint8Array}, \texttt{DataView}, \texttt{Proxy}, \texttt{WeakMap}, \texttt{Symbol}, \texttt{Math.imul} & presentes & --- \\
+    \texttt{getRandomValues} & ausente & só API\_LEVEL 5.0 \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\footnotesize Fonte: elaborado pelo autor (2026).
+\end{table}

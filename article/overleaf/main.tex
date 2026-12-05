@@ -1,0 +1,146 @@
+% Artigo: assinatura x402 em um smartwatch Amazfit Bip 6 (Zepp OS).
+% Convertido de article/introduction-0.1.md em 2026-11-30.
+% Compilar com pdfLaTeX + BibTeX (padrão do Overleaf).
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amssymb} % \checkmark
+\usepackage{tabularx}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X} % coluna X alinhada à esquerda
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+% Ajuste de rótulos em português
+\addto\captionsbrazil{\renewcommand{\refname}{Referências}}
+
+\title{Assinatura de pagamentos x402 em um smartwatch Amazfit Bip 6 com Zepp OS}
+\author{Autor(es)}
+\date{2026}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+\section{Introdução}
+
+Esse artigo tem como objetivo explorar a implementação do protocolo de assinatura x402~\cite{x402site} em um relógio inteligente Bip 6 da marca amazfit~\cite{amazfitbip6}. O protocolo x402 foi criado por pesquisadores e desenvolvedores da Coinbase~\cite{coinbasex402} com o objetivo de desbloquear uma camada de pagamentos agenticos na intenete. O foco foi criar uma protocolo que explora-se o código de retorno HTTP 402 Payment Required~\cite{rfc9110}, que foi introduzido anos atrás, porém, nunca teve um uso real na internet até os dias de hoje. O x402 traz com sigo um SDK completo com o objetivo de ser Make It Yourself, onde o prestador de um serviço pode implementar um middleware de pagamentos x402 simples e rápido. Além disso, diversas bibliotecas para diferentes ecossistemas de blockchain e diferentes redes como Ethereum~\cite{ethereum}, Solana~\cite{solana}, Stellar~\cite{stellar} e tantas outras já trazem consigo SDK de assinatura e implementação de pagamento com o x402.
+
+A ideia desse artigo é discutir e sugerir uma implementação simples de assinatura em um smartwatch com sistema operacional Zepp OS~\cite{zeppdocs} simples que contem um compilador para JS básico sem funções e tipos como BigInt~\cite{ecma262}. Hoje em dia a maior parte das bibliotecas de criptografia modernas para JS como noble~\cite{noble} e viem~\cite{viem} usam o BigInt para representar números de até 256 bits, muito usados nos algoritmos de criptografia modernos.
+
+O artigo conta com esse paper com demonstração de materiais, métodos e resultados e um repositório open-source para que outros pesquisadores e desenvolvedores construam suas próprias carteiras e soluções usando esse trabalho como ponto de partida.
+
+% ---------------------------------------------------------------------------
+\section{Materiais de Métodos}
+
+\subsection{Materiais}
+
+Para os testes foram usados três dispositivos e um conjunto de bibliotecas e ferramentas em JS. Os dispositivos são um smartwatch Amazfit Bip 6~\cite{amazfitbip6}, que guarda a chave e faz a assinatura, um smartphone iPhone 16e~\cite{iphone16e} com o aplicativo Zepp, que faz a ponte com a internet, e um servidor Node.js hospedado na Vercel~\cite{vercel}, que gera a cobrança, confere a assinatura e liquida o pagamento na rede.
+
+No relógio a assinatura foi feita em JS puro, sem BigInt, usando as bibliotecas elliptic 6.6.1~\cite{elliptic} para a curva secp256k1~\cite{sec2} e o ECDSA~\cite{sec1} com nonce determinístico do RFC 6979~\cite{rfc6979}, bn.js 4.12.5~\cite{bnjs} para os números de 256 bits, representados com Number em blocos (limbs) de 26 bits, e js-sha3 0.9.3~\cite{jssha3} para o Keccak-256~\cite{fips202}. A mensagem assinada é uma autorização TransferWithAuthorization do EIP-3009~\cite{eip3009} estruturada em EIP-712~\cite{eip712}, com \texttt{s} baixo seguindo o EIP-2~\cite{eip2}. Na segunda fase o domínio assinado era o do contrato do USDC~\cite{usdc} na rede Base Sepolia~\cite{base} e, na terceira, o de um token de teste próprio na rede Ethereum Sepolia~\cite{sepolia} (seção~\ref{sec:conexao}). A comunicação entre relógio e celular usou a biblioteca ZML 0.0.38~\cite{zml} e o build do app foi feito com o Zeus CLI~\cite{zeus} da Zepp, que compila o código com o qjsc do QuickJS~\cite{quickjs}.
+
+Para validar os resultados fora do relógio foram usados o Node.js 24~\cite{nodejs}, a biblioteca viem 2.58.6~\cite{viem} (que usa noble~\cite{noble} por baixo) como verificador independente das assinaturas, e o QuickJS compilado para WebAssembly através do quickjs-emscripten 0.32.0~\cite{quickjsemscripten} para medir tempo e memória do fluxo no mesmo motor JS do relógio. Na primeira fase do estudo também foram usados o OpenSSL~\cite{openssl} e a biblioteca jose~\cite{jose} como referência para os testes de AES~\cite{fips197} e HMAC-SHA256~\cite{rfc2104,fips180} e do formato JWE~\cite{rfc7516,rfc7518}.
+
+No servidor foram usados o NestJS 11.2.12~\cite{nestjs} com TypeScript, o SDK oficial do x402 (\texttt{@x402/core} e \texttt{@x402/evm} 2.32.0)~\cite{coinbasex402} e a viem 2.58.6~\cite{viem} para falar com a rede. O contrato do token foi escrito em Solidity com a biblioteca OpenZeppelin Contracts 5.6.1~\cite{openzeppelin} e compilado com o solc 0.8.39.
+
+\input{tabelas/ambiente}
+
+\subsubsection{Smartwatch}
+
+O relógio usado foi um Amazfit Bip 6~\cite{amazfitbip6}, lançado em 2025 como um modelo de entrada da marca. O fabricante não divulga o processador nem a quantidade de memória RAM do aparelho. Páginas de varejistas citam 512 MB de RAM e 4 GB de armazenamento~\cite{newmobile}, mas esses valores não são confirmados pela Amazfit e não foi encontrada nenhuma desmontagem (teardown) do modelo. A única conexão do relógio é o Bluetooth 5.2 (BLE): ele não tem Wi-Fi nem rede celular, então toda comunicação com a internet depende do celular.
+
+Durante os testes o relógio estava com o Zepp OS 5, firmware 4.6.0.3 e API\_LEVEL 4.2. Os apps foram compilados com o Zeus CLI 1.10.1 (zpm 3.5.0)~\cite{zeus}, que gera bytecode com o qjsc do QuickJS~\cite{quickjs} na versão de 2020-07-05, compilado sem suporte a bignum. Por isso, literais como \texttt{1n} falham na compilação e no aparelho \texttt{typeof BigInt} retorna \texttt{undefined}. Também não existem \texttt{TextEncoder}, \texttt{atob}/\texttt{btoa}, \texttt{eval} e \texttt{getRandomValues}, enquanto \texttt{Promise}, \texttt{setTimeout}, \texttt{Uint8Array}, \texttt{DataView} e \texttt{Math.imul} existem, mesmo com a documentação do Zepp OS~\cite{zeppdocs} dizendo o contrário sobre \texttt{Promise} e timers. A API nativa de criptografia (\texttt{@zos/crypto}) devolveu \texttt{undefined} para hash, HMAC e AES e, em um dos casos, reiniciou o relógio, então toda a criptografia foi feita em JS puro e a API nativa só foi usada como fonte de aleatoriedade, a cerca de 301 ms para cada 16 bytes.
+
+\input{tabelas/runtime}
+\input{tabelas/zos-crypto}
+
+Como o fabricante não publica os dados de processamento e memória, a capacidade do relógio foi medida nos próprios testes, comparando os mesmos códigos no relógio e no QuickJS rodando em um computador de mesa. Em operações de 32 bits, como AES e SHA-256, o relógio foi cerca de 185 vezes mais lento. Na aritmética de 256 bits do bn.js~\cite{bnjs} essa diferença ficou entre 400 e 700 vezes: o hash EIP-712 levou de 0,17 s a 0,19 s, a montagem da curva secp256k1 levou 13,6 s e a assinatura ECDSA cerca de 21 s. Em memória, o pico do fluxo medido no QuickJS foi o carregamento das bibliotecas, de cerca de 335 KB, com mais cerca de 60 KB durante a assinatura, e o fluxo completo rodou no relógio sem falta de memória. O sistema também não interrompeu blocos de cálculo síncronos de até 21,6 s, mas durante esse tempo o app não devolve o controle ao sistema, a tela apaga e os botões não respondem.
+
+\input{tabelas/fase2-tempos}
+
+\subsubsection{Smartphone}
+
+O smartphone usado foi um iPhone 16e~\cite{iphone16e}, com chip A18 (CPU de 6 núcleos, sendo 2 de desempenho e 4 de eficiência), 8 GB de RAM, Wi-Fi 6 (802.11ax) e Bluetooth 5.3. O aparelho estava com iOS 26.6.1 e o aplicativo Zepp 10.10.5 em modo desenvolvedor, que executa o Side Service do mini app (runtime 4.3.0). O Side Service é o código em JS que roda dentro do app Zepp, recebe as mensagens do relógio por Bluetooth e faz as requisições HTTPS para o servidor. Pelo app Zepp também roda o Settings App, a tela de configurações do mini app no celular, usada para informar a URL do servidor.
+
+\subsubsection{Servidor}
+
+O servidor de cobrança foi publicado como uma função serverless em Node.js 22 na Vercel~\cite{vercel}, no plano mais simples (Hobby), com a função na região iad1 (Washington, D.C., EUA) e a borda mais próxima do celular em gru1 (São Paulo). Na terceira fase ele foi reescrito em NestJS~\cite{nestjs} e passou a seguir o x402 versão 2~\cite{x402site}, com os headers \texttt{PAYMENT-REQUIRED}, \texttt{PAYMENT-SIGNATURE} e \texttt{PAYMENT-RESPONSE}. As rotas são:
+
+\begin{itemize}
+  \item \texttt{POST /invoice}: cria a cobrança e exige a chave do lojista. O id da cobrança é um hash dos dados dela e é usado como nonce da autorização EIP-3009~\cite{eip3009}.
+  \item \texttt{GET /invoice}: lista as cobranças pendentes de uma carteira; é a rota que o relógio consulta.
+  \item \texttt{POST} \nolinkurl{/invoice/:id/payment}: sem assinatura, responde 402 com os requisitos de pagamento. Com a assinatura no header, confere se valor, destinatário, nonce e validade batem com a cobrança, verifica a assinatura com a viem~\cite{viem} e o \texttt{s} baixo~\cite{eip2} e passa o pagamento para o facilitator.
+  \item \texttt{POST /validate}: rota da segunda fase, que só confere a assinatura, sem enviar nada para a rede.
+\end{itemize}
+
+O facilitator roda dentro do próprio servidor, com o esquema \texttt{exact} do SDK oficial do x402~\cite{coinbasex402}. Ele simula a transferência no contrato, envia a transação \texttt{transfer\-With\-Authorization} e espera a confirmação, pagando o gás com uma carteira própria. Durante os testes as cobranças ficaram guardadas em memória. O mesmo servidor também roda localmente com Node.js 24~\cite{nodejs} para os testes automatizados.
+
+\subsubsection{Conexão e comunicação}\label{sec:conexao}
+
+A comunicação acontece em dois trechos. Entre o relógio e o celular a conexão é por Bluetooth Low Energy (BLE 5.2 no relógio e 5.3 no celular), usando a biblioteca ZML~\cite{zml}, que troca mensagens em formato JSON sobre o protocolo binário de mensagens do Zepp OS. Cada frame carrega até 3.584 bytes de dados úteis e mensagens maiores são fragmentadas automaticamente (uma mensagem de 4.806 bytes foi entregue íntegra em 2 frames), com timeout padrão de 60 segundos por requisição.
+
+Entre o celular e o servidor a conexão é por HTTPS, com o iPhone conectado a uma rede Wi-Fi 6 doméstica. A latência medida entre o Side Service e o servidor ficou entre 189 ms e 1.238 ms nos testes da primeira fase, sendo a primeira requisição de cada sessão a mais lenta, e o envio da assinatura ao \texttt{/validate} levou 622 ms no total, dos quais 262 ms foram do trecho HTTPS.
+
+\input{tabelas/fase1-medidas}
+
+Na segunda fase a rede usada como referência foi a Base Sepolia~\cite{base} (chainId 84532), com o contrato do USDC~\cite{usdc} na versão 2 como domínio EIP-712, e nenhuma transação foi enviada. Na terceira fase os pagamentos foram liquidados na Ethereum Sepolia~\cite{sepolia} (chainId 11155111), rede de testes da Ethereum, com um token próprio chamado USDT (United States Dollar Testa): um ERC-20 de 6 casas decimais com o EIP-3009~\cite{eip3009}, baseado no OpenZeppelin Contracts~\cite{openzeppelin}. O domínio EIP-712 desse token (nome, versão, chainId e endereço do contrato) é fixo no app do relógio. A carteira do relógio recebeu 10.000 USDT de teste e não precisa de ETH, porque o gás é pago pelo facilitator.
+
+O celular é tratado como um canal não confiável: em modo desenvolvedor o app Zepp registra em log todo payload BLE recebido do relógio e todo corpo HTTP enviado ao servidor. Por isso a integridade do pagamento depende só da assinatura feita no relógio e da conferência dos dados na tela dele.
+
+\subsection{Métodos}
+
+O sistema tem duas pontas e um intermediário. Em uma ponta está o relógio, que mostra o resumo da cobrança, coleta a aprovação do usuário e assina a autorização com a chave privada. Na outra está o servidor de cobrança, com um middleware x402 que confere a assinatura e liquida o pagamento. No meio está o celular com o app Zepp, que leva as mensagens do relógio por Bluetooth até o servidor por HTTPS e não é tratado como confiável.
+
+O estudo foi dividido em três fases. Na primeira foram testados os limites do relógio: o que existe no runtime JS, a API nativa de criptografia e o envio de uma mensagem cifrada (AES e JWE) até o servidor. Na segunda foi feita a assinatura EIP-712~\cite{eip712} no relógio, conferida pelo servidor na rota \texttt{/validate}, sem enviar nada para a rede. Na terceira o fluxo virou um pagamento x402~\cite{x402site} completo, liquidado em uma rede de testes. Em todas as fases o código do relógio foi testado antes no Node.js~\cite{nodejs} contra bibliotecas de referência, porque o simulador do Zepp OS não executa a criptografia nativa nem o Side Service.
+
+Na terceira fase o token deixou de ser o USDC na Base Sepolia e passou a ser um token de teste próprio na Ethereum Sepolia (seção~\ref{sec:conexao}). Com isso o projeto controla o saldo e não depende do facilitator público do x402, que não atende essa rede. O próprio servidor faz o papel de facilitator, verificando a autorização e enviando a transação com o gás pago por ele. Assim o relógio só assina e não precisa ter ETH.
+
+O experimento seguiu estes passos:
+
+\begin{enumerate}
+  \item O lojista cria a cobrança no servidor (\texttt{POST /invoice}, protegido por chave) com pagador, destinatário, valor e descrição. O id da cobrança é usado como nonce da autorização, então cada cobrança só pode ser paga uma vez.
+  \item No relógio, o usuário toca em ``Buscar cobranças'' e o celular consulta as cobranças pendentes da carteira (\texttt{GET /invoice}).
+  \item O relógio mostra valor, destinatário completo, descrição, vencimento, rede e contrato do token. Valor e destinatário vêm dos campos que serão assinados, e não da descrição do lojista.
+  \item Ao tocar em ``Pagar'', o relógio monta a autorização TransferWithAuthorization com validade de 120 segundos, calcula o hash EIP-712 e assina.
+  \item O celular envia a assinatura no header \texttt{PAYMENT-SIGNATURE} para \texttt{POST} \nolinkurl{/invoice/:id/payment}. O servidor confere se os dados batem com a cobrança, verifica a assinatura, liquida a transação na rede e devolve o hash dela ao relógio.
+\end{enumerate}
+
+O relógio mede o tempo de cada etapa e mostra na tela, junto com a assinatura e o resultado. Depois a transação foi conferida na rede.
+
+\input{tabelas/decisoes}
+
+% ---------------------------------------------------------------------------
+\section{Resultados}
+
+O teste no aparelho foi feito em 4 de dezembro de 2026, às 23h07 (horário de Brasília), com uma cobrança de 0,01 USDT (10.000 unidades), validade de 1 hora e descrição ``Café de teste''. O relógio encontrou a cobrança em 1.006 ms e mostrou todos os campos na tela (Figura~\ref{fig:fase3}a).
+
+A curva secp256k1 foi montada uma vez, ao abrir a cobrança, em 13,6 s, e reaproveitada no pagamento. Do toque em ``Pagar'' até o resultado foram 35,1 s: 21,2 s de assinatura no relógio e 13,9 s de envio do pagamento (Tabela~\ref{tab:fase3-tempos}). Desses 13,9 s, 12,9 s foram da requisição HTTP entre o celular e o servidor, que inclui a verificação, o envio da transação e a espera pela confirmação na rede. A autorização terminou com 85 s de sobra na janela de 120 s.
+
+\input{tabelas/fase3-tempos}
+
+Os tempos de hash, curva e assinatura ficaram iguais aos da segunda fase (Tabela~\ref{tab:fase2-tempos}), ou seja, o x402 não aumentou o custo no relógio. O tempo novo é o da liquidação na rede, que fica no servidor.
+
+O relógio mostrou ``PAGA \checkmark'' com o hash da transação (Figura~\ref{fig:fase3}b) e os tempos por etapa (Figura~\ref{fig:fase3}c). Na rede, a transação \texttt{0x6b8b9546\ldots805973} foi confirmada com sucesso no bloco 12.273.196 da Ethereum Sepolia. Ela foi enviada pela carteira do facilitator e gerou dois eventos do contrato: \texttt{AuthorizationUsed}, com o nonce igual ao id da cobrança, e \texttt{Transfer} de 10.000 unidades do pagador para o destinatário. O gás (165.366 unidades) foi pago pelo facilitator, e o pagador não gastou ETH. Nos logs do servidor a cobrança aparece criada às 02:07:48 UTC e paga às 02:10:14 UTC.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.32\linewidth]{figuras/fase3-1-cobranca.jpeg}\hfill
+  \includegraphics[width=0.32\linewidth]{figuras/fase3-2-paga.jpeg}\hfill
+  \includegraphics[width=0.32\linewidth]{figuras/fase3-3-tempos.jpeg}
+  \caption{Tela do relógio no teste de 4 dez. 2026: (a) cobrança; (b) pagamento liquidado, com o hash da transação; (c) tempos por etapa.}
+  \label{fig:fase3}
+\end{figure}
+
+Uma limitação do teste é que o servidor ainda guardava as cobranças em memória, que não é compartilhada entre as instâncias da Vercel. O fluxo funcionou, mas uma cobrança pode sumir se as requisições caírem em instâncias diferentes.
+
+% ---------------------------------------------------------------------------
+\bibliographystyle{unsrt}
+\bibliography{referencias}
+
+\end{document}
