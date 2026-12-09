@@ -1,0 +1,16 @@
+{
+  "network": "eip155:11155111",
+  "chain": "Sepolia",
+  "token": {
+    "address": "0xad7f53169d4462b03a4eab55cd65085921259961",
+    "name": "United States Dollar Testa",
+    "version": "1",
+    "symbol": "USDT",
+    "decimals": 6
+  },
+  "domainSeparator": "0x2aaad4b5e98e05cd4841b1b6f540ef30e01db73d9035cbd1eba8b945cc56a85b",
+  "compiler": "solc 0.8.39+commit.ce47f2c8.Emscripten.clang",
+  "deployTx": "0xd5ea3152a8a84f5ead5a55a3bee4b15a822188f4ce2f3cde4b8e1798b88f7afa",
+  "deployBlock": "12250756",
+  "explorer": "https://sepolia.etherscan.io/address/0xad7f53169d4462b03a4eab55cd65085921259961"
+}

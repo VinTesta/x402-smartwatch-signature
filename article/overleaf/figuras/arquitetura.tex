@@ -1,0 +1,68 @@
+% Figura de arquitetura (TikZ). Incluída em main.tex com \input{figuras/arquitetura}.
+% Os números nos círculos são os passos do experimento (seção de Métodos).
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >={Latex[length=1.6mm]},
+    parte/.style={draw, rounded corners=2pt, align=left, inner sep=4pt, fill=black!5},
+    interno/.style={draw, rounded corners=2pt, align=left, inner sep=3pt, fill=white},
+    passo/.style={circle, draw, fill=white, inner sep=0.7pt, font=\scriptsize\bfseries},
+    rotulo/.style={font=\scriptsize, align=center},
+    liga/.style={<->, semithick},
+  ]
+  % --- partes ---------------------------------------------------------------
+  \node[parte, text width=3.25cm] (relogio) {%
+    \textbf{Relógio} (Device App)\\
+    Amazfit Bip 6, Zepp OS\\[3pt]
+    -- confere a cobrança\\
+    -- mostra e pede aprovação\\
+    -- calcula o hash EIP-712\\
+    -- assina com ECDSA\\
+    -- envia o pagamento};
+
+  \node[parte, text width=2.95cm, right=1.5cm of relogio] (celular) {%
+    \textbf{Celular} (app Zepp)\\
+    Side Service\\[3pt]
+    -- repassa as mensagens\\
+    -- deriva o endereço\\
+    -- entrega a chave\\
+    \phantom{-- }(protótipo)};
+
+  \node[interno, text width=2.7cm, right=1.8cm of celular, yshift=9.5mm] (api) {%
+    \textbf{API de cobrança}\\
+    cria e lista cobranças;\\
+    confere o pagamento};
+  \node[interno, text width=2.7cm, below=8mm of api] (facilitator) {%
+    \textbf{Facilitator} (\texttt{exact})\\
+    verifica, liquida e\\
+    paga o gás};
+  \node[parte, fill=none, fit=(api)(facilitator), inner xsep=5pt, inner ysep=5pt] (servidor) {};
+  \node[rotulo, anchor=south, font=\footnotesize\bfseries] at (servidor.north) {Servidor de cobrança (x402)};
+
+  \node[parte, text width=2.65cm, right=1.6cm of facilitator] (rede) {%
+    \textbf{Ethereum Sepolia}\\
+    contrato do USDT\\
+    (ERC-20, EIP-3009)};
+  \node[parte, text width=2.65cm, align=center] (lojista) at (rede |- api) {\textbf{Lojista}};
+
+  % --- canal não confiável --------------------------------------------------
+  \node[draw, dashed, rounded corners=3pt, fit=(celular), inner xsep=5pt, inner ysep=8pt] (canal) {};
+  \node[rotulo, anchor=north] at (canal.south) {canal não confiável};
+
+  % --- ligações -------------------------------------------------------------
+  \draw[liga] (relogio) -- (canal.west |- relogio)
+    node[rotulo, midway, above] {BLE\\(ZML)}
+    node[passo, midway, below=2pt, xshift=-2.3mm] {2} node[passo, midway, below=2pt, xshift=2.3mm] {5};
+  \draw[liga] (canal.east |- celular) -- (servidor.west |- celular)
+    node[rotulo, midway, above] {HTTPS\\(x402)}
+    node[passo, midway, below=2pt, xshift=-2.3mm] {2} node[passo, midway, below=2pt, xshift=2.3mm] {5};
+  \draw[->, semithick] (api) -- (facilitator)
+    node[rotulo, midway, right=1pt] {verificar e liquidar} node[passo, midway, left=2pt] {5};
+  \draw[liga] (facilitator) -- (rede)
+    node[rotulo, midway, above] {JSON-RPC} node[passo, midway, below=2pt] {5};
+  \draw[->, semithick] (lojista) -- (api)
+    node[rotulo, pos=0.42, above] {\texttt{POST}\\\texttt{/invoice}} node[passo, pos=0.42, below=2pt] {1};
+
+  % --- passos no relógio ----------------------------------------------------
+  \node[passo, anchor=east] at ([xshift=-1.5mm, yshift=0.2mm]relogio.west) {3};
+  \node[passo, anchor=east] at ([xshift=-1.5mm, yshift=-5.2mm]relogio.west) {4};
+\end{tikzpicture}

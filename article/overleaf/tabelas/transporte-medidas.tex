@@ -1,0 +1,17 @@
+% Medidas (JWE cifrado no relógio e decifrado no servidor).
+\begin{table}[!t]
+  \centering
+  \caption{Cifra JWE no relógio e transporte até o servidor (1 amostra).}
+  \label{tab:transporte-medidas}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}Lr@{}}
+    \toprule
+    \textbf{Medida} & \textbf{Valor} \\
+    \midrule
+    Cifrar JWE de 43 bytes no relógio (3 blocos AES + 6 compressões SHA-256) & \textbf{143 ms} \\
+    Gerar IV de 16 bytes (keygen do firmware + 1 SHA-256) & \textbf{349 ms} \\
+    Side Service $\rightarrow$ servidor $\rightarrow$ Side Service & 189--1.238 ms \\
+    Criação no relógio $\rightarrow$ chegada no celular & $\approx$ 1,5 s \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

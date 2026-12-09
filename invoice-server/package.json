@@ -2,15 +2,33 @@
   "name": "invoice-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Servidor de cobrança: corpo EIP-712 (TransferWithAuthorization) para o relógio assinar e validação da assinatura",
-  "main": "server.js",
+  "description": "Servidor de cobrança x402 (NestJS): cria e lista cobranças, recebe o pagamento (402 + PAYMENT-SIGNATURE) e liquida com facilitator próprio (USDT na Ethereum Sepolia)",
+  "main": "dist/main.js",
   "scripts": {
-    "start": "node server.js"
+    "build": "tsc -p tsconfig.build.json",
+    "start": "npm run build && node --env-file-if-exists=../.env --env-file-if-exists=.env dist/main.js",
+    "start:prod": "node dist/main.js",
+    "test": "npm run build && node --test \"test/*.test.js\"",
+    "vercel-build": "npm run build && node -e \"require('fs').mkdirSync('public',{recursive:true});require('fs').writeFileSync('public/robots.txt','User-agent: *\\\\nDisallow: /\\\\n')\""
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "@x402/core": "^2.32.0",
+    "@x402/evm": "^2.32.0",
+    "express": "^5.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "viem": "^2.58.6"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "11.2.12",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.15.0",
+    "typescript": "5.9.3"
   }
 }

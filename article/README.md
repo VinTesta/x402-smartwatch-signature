@@ -1,8 +1,10 @@
 # article
 
-Artigo versionado. Cada arquivo segue o padrão `<seção>-<versão>.md`.
+Artigo versionado. A fonte única é o LaTeX em [`overleaf/`](overleaf/).
 
 | Arquivo | Conteúdo |
 |---|---|
-| [`introduction-0.1.md`](introduction-0.1.md) | Introdução, Materiais e Métodos, Resultados e Referências |
-| [`overleaf/`](overleaf/) | Versão LaTeX (main.tex, referencias.bib, tabelas, figuras) para subir no Overleaf |
+| [`overleaf/main.tex`](overleaf/main.tex) | Texto do artigo: Introdução, Materiais e Métodos, Resultados |
+| [`overleaf/referencias.bib`](overleaf/referencias.bib) | Referências (BibTeX, estilo `unsrt`) |
+| [`overleaf/tabelas/`](overleaf/tabelas/) | Uma tabela por arquivo, incluída com `\input{}` |
+| [`overleaf/figuras/`](overleaf/figuras/) | Fotos da tela do relógio |

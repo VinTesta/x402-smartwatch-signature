@@ -10,8 +10,9 @@ O celular (app Zepp) apenas transporta as mensagens até o servidor de cobrança
 | Pasta | Conteúdo |
 |---|---|
 | [`article/`](article/) | O artigo, versionado |
-| [`invoice-server/`](invoice-server/) | Servidor HTTP de cobrança com middleware x402 |
+| [`invoice-server/`](invoice-server/) | Servidor HTTP de cobrança x402 (cria, lista e recebe pagamentos) com facilitator próprio |
 | [`zepp-app/`](zepp-app/) | Mini app Zepp OS: Device App (relógio) + Side Service e Settings App (celular) |
+| [`contracts/`](contracts/) | Token de pagamento: USDT (United States Dollar Testa), ERC-20 com EIP-3009 na Ethereum Sepolia |
 | [`docs/`](docs/) | Documentação de apoio (inclui as [referências](docs/referencias.md)) |
 
 ## Arquitetura
@@ -34,7 +35,10 @@ O celular (app Zepp) apenas transporta as mensagens até o servidor de cobrança
   `elliptic`/`js-sha3`/`bn.js` (~21 s) e o servidor a valida com `viem` (VÁLIDA ✓, 22 s do toque ao
   veredito). Resultados parciais e decisões em
   [`docs/fase-2-assinatura-eip712.md`](docs/fase-2-assinatura-eip712.md).
-- **Fase 3:** pagamento x402 ponta a ponta na Base Sepolia.
+- **Fase 3 (em andamento, dez. 2026):** pagamento x402 v2 ponta a ponta na **Ethereum Sepolia**,
+  com um token próprio ([`contracts/`](contracts/)) e facilitator próprio no servidor. Pagamento real
+  liquidado on-chain com a assinatura feita pelo código do relógio (rodando no Node); falta o
+  teste no aparelho.
 
 ## Registros dos testes no aparelho (Fase 2)
 

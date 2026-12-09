@@ -1,290 +1,792 @@
-% Referências do artigo, convertidas de article/introduction-0.1.md (seção 3).
-% A ordem numérica [1]-[38] sai da ordem de citação no texto (estilo unsrt).
+% Referências do artigo no formato do IEEE (estilo IEEEtran.bst, ordem de citação).
 % Títulos em chaves duplas para o BibTeX não alterar maiúsculas/minúsculas.
+% Vários autores ficam numa string só, para o conectivo sair em português ("e").
 
-@misc{x402site,
-  author       = {{x402}},
-  title        = {{x402: an open protocol for internet-native payments}},
-  howpublished = {Disponível em: \url{https://www.x402.org/}},
-  note         = {Acesso em: 27 nov. 2026}
+@IEEEtranBSTCTL{IEEEexample:BSTcontrol,
+  CTLname_url_prefix = "Disponível em:"
 }
 
 @misc{amazfitbip6,
   author       = {{Amazfit}},
   title        = {{Amazfit Bip 6}},
-  howpublished = {Disponível em: \url{https://www.amazfit.com/products/bip-6}},
+  url          = {https://www.amazfit.com/products/bip-6},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{coinbasex402,
-  author       = {{Coinbase}},
-  title        = {{x402: repositório de referência do protocolo}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/coinbase/x402}},
-  note         = {Acesso em: 27 nov. 2026}
+  author       = {{x402 Foundation}},
+  title        = {{x402: repositório de referência e especificação do protocolo (versão 2)}},
+  howpublished = {GitHub},
+  url          = {https://github.com/x402-foundation/x402},
+  note         = {Acesso em: 8 dez. 2026}
 }
 
 @misc{rfc9110,
-  author       = {{FIELDING, R.; NOTTINGHAM, M.; RESCHKE, J.}},
+  author       = {{R. Fielding, M. Nottingham e J. Reschke}},
   title        = {{RFC 9110: HTTP Semantics, seção 15.5.3 (402 Payment Required)}},
-  howpublished = {IETF, 2022. Disponível em: \url{https://www.rfc-editor.org/rfc/rfc9110\#section-15.5.3}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{ethereum,
-  author       = {{Ethereum Foundation}},
-  title        = {{Ethereum}},
-  howpublished = {Disponível em: \url{https://ethereum.org/}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{solana,
-  author       = {{Solana Foundation}},
-  title        = {{Solana}},
-  howpublished = {Disponível em: \url{https://solana.com/}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{stellar,
-  author       = {{Stellar Development Foundation}},
-  title        = {{Stellar}},
-  howpublished = {Disponível em: \url{https://stellar.org/}},
+  howpublished = {IETF},
+  year         = {2022},
+  url          = {https://www.rfc-editor.org/rfc/rfc9110\#section-15.5.3},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{zeppdocs,
   author       = {{Zepp Health}},
   title        = {{Documentação do Zepp OS}},
-  howpublished = {Disponível em: \url{https://docs.zepp.com/}},
+  url          = {https://docs.zepp.com/},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{ecma262,
   author       = {{Ecma International}},
   title        = {{ECMA-262, 11ª edição: ECMAScript 2020 Language Specification (tipo BigInt)}},
-  howpublished = {2020. Disponível em: \url{https://262.ecma-international.org/11.0/}},
+  year         = {2020},
+  url          = {https://262.ecma-international.org/11.0/},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{noble,
-  author       = {{MILLER, P.}},
+  author       = {P. Miller},
   title        = {{noble-curves e noble-hashes}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/paulmillr/noble-curves}},
+  howpublished = {GitHub},
+  url          = {https://github.com/paulmillr/noble-curves},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{viem,
   author       = {{wevm}},
   title        = {{viem: TypeScript interface for Ethereum}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/wevm/viem}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{iphone16e,
-  author       = {{Apple}},
-  title        = {{iPhone 16e: especificações técnicas}},
-  howpublished = {Disponível em: \url{https://www.apple.com/iphone-16e/specs/}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{vercel,
-  author       = {{Vercel}},
-  title        = {{Vercel Functions}},
-  howpublished = {Disponível em: \url{https://vercel.com/docs/functions}},
+  howpublished = {GitHub},
+  url          = {https://github.com/wevm/viem},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{elliptic,
-  author       = {{INDUTNY, F.}},
+  author       = {F. Indutny},
   title        = {{elliptic: fast elliptic-curve cryptography in plain JavaScript}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/indutny/elliptic}},
+  howpublished = {GitHub},
+  url          = {https://github.com/indutny/elliptic},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{sec2,
   author       = {{Certicom Research}},
   title        = {{SEC 2: Recommended Elliptic Curve Domain Parameters, versão 2.0}},
-  howpublished = {2010. Disponível em: \url{https://www.secg.org/sec2-v2.pdf}},
+  year         = {2010},
+  url          = {https://www.secg.org/sec2-v2.pdf},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{sec1,
   author       = {{Certicom Research}},
   title        = {{SEC 1: Elliptic Curve Cryptography, versão 2.0}},
-  howpublished = {2009. Disponível em: \url{https://www.secg.org/sec1-v2.pdf}},
+  year         = {2009},
+  url          = {https://www.secg.org/sec1-v2.pdf},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{rfc6979,
-  author       = {{PORNIN, T.}},
+  author       = {T. Pornin},
   title        = {{RFC 6979: Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)}},
-  howpublished = {IETF, 2013. Disponível em: \url{https://www.rfc-editor.org/rfc/rfc6979}},
+  howpublished = {IETF},
+  year         = {2013},
+  url          = {https://www.rfc-editor.org/rfc/rfc6979},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{bnjs,
-  author       = {{INDUTNY, F.}},
+  author       = {F. Indutny},
   title        = {{bn.js: BigNum in pure JavaScript}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/indutny/bn.js}},
+  howpublished = {GitHub},
+  url          = {https://github.com/indutny/bn.js},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{jssha3,
-  author       = {{CHEN, Y.-C. (emn178)}},
+  author       = {{Y.-C. Chen (emn178)}},
   title        = {{js-sha3}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/emn178/js-sha3}},
+  howpublished = {GitHub},
+  url          = {https://github.com/emn178/js-sha3},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{fips202,
   author       = {{NIST}},
   title        = {{FIPS 202: SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions}},
-  howpublished = {2015. Disponível em: \url{https://csrc.nist.gov/pubs/fips/202/final}},
+  year         = {2015},
+  url          = {https://csrc.nist.gov/pubs/fips/202/final},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{eip3009,
-  author       = {{KIM, P. J.; BRITZ, K.; KNOTT, D.}},
+  author       = {{P. J. Kim, K. Britz e D. Knott}},
   title        = {{EIP-3009: Transfer With Authorization}},
-  howpublished = {Ethereum Improvement Proposals, 2020. Disponível em: \url{https://eips.ethereum.org/EIPS/eip-3009}},
+  howpublished = {Ethereum Improvement Proposals},
+  year         = {2020},
+  url          = {https://eips.ethereum.org/EIPS/eip-3009},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{eip712,
-  author       = {{BLOEMEN, R.; LOGVINOV, L.; EVANS, J.}},
+  author       = {{R. Bloemen, L. Logvinov e J. Evans}},
   title        = {{EIP-712: Typed structured data hashing and signing}},
-  howpublished = {Ethereum Improvement Proposals, 2017. Disponível em: \url{https://eips.ethereum.org/EIPS/eip-712}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{usdc,
-  author       = {{Circle}},
-  title        = {{USDC Contract Addresses}},
-  howpublished = {Disponível em: \url{https://developers.circle.com/stablecoins/usdc-contract-addresses}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{base,
-  author       = {{Base}},
-  title        = {{Documentação da rede Base}},
-  howpublished = {Disponível em: \url{https://docs.base.org/}},
+  howpublished = {Ethereum Improvement Proposals},
+  year         = {2017},
+  url          = {https://eips.ethereum.org/EIPS/eip-712},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{eip2,
-  author       = {{BUTERIN, V.}},
+  author       = {V. Buterin},
   title        = {{EIP-2: Homestead Hard-fork Changes}},
-  howpublished = {Ethereum Improvement Proposals, 2015. Disponível em: \url{https://eips.ethereum.org/EIPS/eip-2}},
+  howpublished = {Ethereum Improvement Proposals},
+  year         = {2015},
+  url          = {https://eips.ethereum.org/EIPS/eip-2},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{zml,
   author       = {{Zepp Health}},
   title        = {{ZML: Zepp OS Mini-program Library}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/zepp-health/zml}},
+  howpublished = {GitHub},
+  url          = {https://github.com/zepp-health/zml},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{zeus,
   author       = {{Zepp Health}},
   title        = {{Zeus CLI}},
-  howpublished = {Documentação do Zepp OS. Disponível em: \url{https://docs.zepp.com/}},
+  howpublished = {Documentação do Zepp OS},
+  url          = {https://docs.zepp.com/},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{quickjs,
-  author       = {{BELLARD, F.}},
+  author       = {F. Bellard},
   title        = {{QuickJS Javascript Engine}},
-  howpublished = {Disponível em: \url{https://bellard.org/quickjs/}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{nodejs,
-  author       = {{OpenJS Foundation}},
-  title        = {{Node.js}},
-  howpublished = {Disponível em: \url{https://nodejs.org/}},
+  url          = {https://bellard.org/quickjs/},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{quickjsemscripten,
-  author       = {{TETON-LANDIS, J.}},
+  author       = {J. Teton-Landis},
   title        = {{quickjs-emscripten}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/justjake/quickjs-emscripten}},
+  howpublished = {GitHub},
+  url          = {https://github.com/justjake/quickjs-emscripten},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{openssl,
   author       = {{OpenSSL Project}},
   title        = {{OpenSSL}},
-  howpublished = {Disponível em: \url{https://www.openssl.org/}},
+  url          = {https://www.openssl.org/},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{jose,
-  author       = {{SKOKAN, F.}},
+  author       = {F. Skokan},
   title        = {{jose}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/panva/jose}},
+  howpublished = {GitHub},
+  url          = {https://github.com/panva/jose},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{fips197,
   author       = {{NIST}},
   title        = {{FIPS 197: Advanced Encryption Standard (AES)}},
-  howpublished = {2001. Disponível em: \url{https://csrc.nist.gov/pubs/fips/197/final}},
+  year         = {2001},
+  url          = {https://csrc.nist.gov/pubs/fips/197/final},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{rfc2104,
-  author       = {{KRAWCZYK, H.; BELLARE, M.; CANETTI, R.}},
+  author       = {{H. Krawczyk, M. Bellare e R. Canetti}},
   title        = {{RFC 2104: HMAC: Keyed-Hashing for Message Authentication}},
-  howpublished = {IETF, 1997. Disponível em: \url{https://www.rfc-editor.org/rfc/rfc2104}},
+  howpublished = {IETF},
+  year         = {1997},
+  url          = {https://www.rfc-editor.org/rfc/rfc2104},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{fips180,
   author       = {{NIST}},
   title        = {{FIPS 180-4: Secure Hash Standard (SHS)}},
-  howpublished = {2015. Disponível em: \url{https://csrc.nist.gov/pubs/fips/180-4/upd1/final}},
+  year         = {2015},
+  url          = {https://csrc.nist.gov/pubs/fips/180-4/upd1/final},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{rfc7516,
-  author       = {{JONES, M.; HILDEBRAND, J.}},
+  author       = {{M. Jones e J. Hildebrand}},
   title        = {{RFC 7516: JSON Web Encryption (JWE)}},
-  howpublished = {IETF, 2015. Disponível em: \url{https://www.rfc-editor.org/rfc/rfc7516}},
-  note         = {Acesso em: 27 nov. 2026}
-}
-
-@misc{rfc7518,
-  author       = {{JONES, M.}},
-  title        = {{RFC 7518: JSON Web Algorithms (JWA), seção 5.2.2 (A128CBC-HS256)}},
-  howpublished = {IETF, 2015. Disponível em: \url{https://www.rfc-editor.org/rfc/rfc7518\#section-5.2.2}},
+  howpublished = {IETF},
+  year         = {2015},
+  url          = {https://www.rfc-editor.org/rfc/rfc7516},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{newmobile,
   author       = {{newmobile}},
   title        = {{Amazfit Bip 6: Specifications}},
-  howpublished = {Disponível em: \url{https://www.newmobile.com/smartwatches/amazfit/bip-6/specifications}},
+  url          = {https://www.newmobile.com/smartwatches/amazfit/bip-6/specifications},
   note         = {Acesso em: 27 nov. 2026}
 }
 
 @misc{sepolia,
   author       = {{Ethereum Foundation}},
   title        = {{Networks: Sepolia}},
-  howpublished = {Disponível em: \url{https://ethereum.org/developers/docs/networks/}},
-  note         = {Acesso em: 4 dez. 2026}
-}
-
-@misc{nestjs,
-  author       = {{NestJS}},
-  title        = {{NestJS: a progressive Node.js framework}},
-  howpublished = {Disponível em: \url{https://nestjs.com/}},
+  url          = {https://ethereum.org/developers/docs/networks/},
   note         = {Acesso em: 4 dez. 2026}
 }
 
 @misc{openzeppelin,
   author       = {{OpenZeppelin}},
   title        = {{OpenZeppelin Contracts}},
-  howpublished = {GitHub. Disponível em: \url{https://github.com/OpenZeppelin/openzeppelin-contracts}},
+  howpublished = {GitHub},
+  url          = {https://github.com/OpenZeppelin/openzeppelin-contracts},
   note         = {Acesso em: 4 dez. 2026}
+}
+
+% --- Referencial teórico (conferidas em 2026-12-08) ---------------------------
+
+@misc{nakamoto2008,
+  author       = {S. Nakamoto},
+  title        = {{Bitcoin: A Peer-to-Peer Electronic Cash System}},
+  year         = {2008},
+  url          = {https://bitcoin.org/bitcoin.pdf},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@misc{wood2025,
+  author       = {G. Wood},
+  title        = {{Ethereum: A Secure Decentralised Generalised Transaction Ledger}},
+  howpublished = {Ethereum Project Yellow Paper, Shanghai version efc5f9a},
+  month        = feb,
+  year         = {2025},
+  url          = {https://ethereum.github.io/yellowpaper/paper.pdf},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@misc{buterin2014,
+  author       = {V. Buterin},
+  title        = {{Ethereum: A Next-Generation Smart Contract and Decentralized Application Platform}},
+  year         = {2014},
+  url          = {https://ethereum.org/whitepaper/},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@misc{erc20,
+  author       = {{F. Vogelsteller e V. Buterin}},
+  title        = {{ERC-20: Token Standard}},
+  howpublished = {Ethereum Improvement Proposals},
+  year         = {2015},
+  url          = {https://eips.ethereum.org/EIPS/eip-20},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@article{koblitz1987,
+  author       = {N. Koblitz},
+  title        = {{Elliptic curve cryptosystems}},
+  journal      = {Mathematics of Computation},
+  volume       = {48},
+  number       = {177},
+  pages        = {203--209},
+  year         = {1987},
+  note         = {doi: 10.1090/S0025-5718-1987-0866109-5}
+}
+
+@inproceedings{miller1985,
+  author       = {V. S. Miller},
+  title        = {{Use of Elliptic Curves in Cryptography}},
+  booktitle    = {Advances in Cryptology -- CRYPTO '85},
+  series       = {LNCS},
+  volume       = {218},
+  publisher    = {Springer},
+  pages        = {417--426},
+  year         = {1986},
+  note         = {doi: 10.1007/3-540-39799-X\_31}
+}
+
+@article{johnson2001,
+  author       = {D. Johnson and A. Menezes and S. Vanstone},
+  title        = {{The Elliptic Curve Digital Signature Algorithm (ECDSA)}},
+  journal      = {International Journal of Information Security},
+  volume       = {1},
+  number       = {1},
+  pages        = {36--63},
+  month        = aug,
+  year         = {2001},
+  note         = {doi: 10.1007/s102070100002}
+}
+
+@book{hankerson2004,
+  author       = {D. Hankerson and A. Menezes and S. Vanstone},
+  title        = {{Guide to Elliptic Curve Cryptography}},
+  publisher    = {Springer},
+  year         = {2004},
+  note         = {doi: 10.1007/b97644}
+}
+
+@inproceedings{breitner2019,
+  author       = {J. Breitner and N. Heninger},
+  title        = {{Biased Nonce Sense: Lattice Attacks Against Weak ECDSA Signatures in Cryptocurrencies}},
+  booktitle    = {Financial Cryptography and Data Security (FC 2019)},
+  series       = {LNCS},
+  volume       = {11598},
+  publisher    = {Springer},
+  pages        = {3--20},
+  year         = {2019},
+  note         = {doi: 10.1007/978-3-030-32101-7\_1}
+}
+
+@book{hac1996,
+  author       = {A. J. Menezes and P. C. van Oorschot and S. A. Vanstone},
+  title        = {{Handbook of Applied Cryptography}},
+  publisher    = {CRC Press},
+  year         = {1996},
+  note         = {Cap. 14: Efficient Implementation. Disponível em: \url{https://cacr.uwaterloo.ca/hac/}}
+}
+
+@article{montgomery1985,
+  author       = {P. L. Montgomery},
+  title        = {{Modular multiplication without trial division}},
+  journal      = {Mathematics of Computation},
+  volume       = {44},
+  number       = {170},
+  pages        = {519--521},
+  year         = {1985},
+  note         = {doi: 10.1090/S0025-5718-1985-0777282-X}
+}
+
+@inproceedings{bonneau2015,
+  author       = {J. Bonneau and A. Miller and J. Clark and A. Narayanan and J. A. Kroll and E. W. Felten},
+  title        = {{SoK: Research Perspectives and Challenges for Bitcoin and Cryptocurrencies}},
+  booktitle    = {2015 IEEE Symposium on Security and Privacy},
+  pages        = {104--121},
+  month        = may,
+  year         = {2015},
+  note         = {doi: 10.1109/SP.2015.14}
+}
+
+@inproceedings{eskandari2015,
+  author       = {S. Eskandari and D. Barrera and E. Stobert and J. Clark},
+  title        = {{A First Look at the Usability of Bitcoin Key Management}},
+  booktitle    = {Workshop on Usable Security (USEC 2015)},
+  publisher    = {Internet Society},
+  month        = feb,
+  year         = {2015},
+  note         = {doi: 10.14722/usec.2015.23015}
+}
+
+@misc{x402whitepaper,
+  author       = {{E. Reppel, R. Caspers, K. Leffew, D. Organ, D. Kim e N. Dalal}},
+  title        = {{x402: An open standard for internet-native payments}},
+  howpublished = {Coinbase Developer Platform},
+  month        = may,
+  year         = {2025},
+  url          = {https://www.x402.org/x402-whitepaper.pdf},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@article{shi2016,
+  author       = {W. Shi and J. Cao and Q. Zhang and Y. Li and L. Xu},
+  title        = {{Edge Computing: Vision and Challenges}},
+  journal      = {IEEE Internet of Things Journal},
+  volume       = {3},
+  number       = {5},
+  pages        = {637--646},
+  month        = oct,
+  year         = {2016},
+  note         = {doi: 10.1109/JIOT.2016.2579198}
+}
+
+@article{satyanarayanan2017,
+  author       = {M. Satyanarayanan},
+  title        = {{The Emergence of Edge Computing}},
+  journal      = {Computer},
+  volume       = {50},
+  number       = {1},
+  pages        = {30--39},
+  month        = jan,
+  year         = {2017},
+  note         = {doi: 10.1109/MC.2017.9}
+}
+
+@inproceedings{gavrin2015,
+  author       = {E. Gavrin and S.-J. Lee and R. Ayrapetyan and A. Shitov},
+  title        = {{Ultra lightweight JavaScript engine for internet of things}},
+  booktitle    = {Companion Proc. 2015 ACM SIGPLAN Int. Conf. on Systems, Programming, Languages and Applications: Software for Humanity (SPLASH Companion 2015)},
+  publisher    = {ACM},
+  pages        = {19--20},
+  year         = {2015},
+  note         = {doi: 10.1145/2814189.2816270}
+}
+
+@inproceedings{gallant2001,
+  author       = {R. P. Gallant and R. J. Lambert and S. A. Vanstone},
+  title        = {{Faster Point Multiplication on Elliptic Curves with Efficient Endomorphisms}},
+  booktitle    = {Advances in Cryptology -- CRYPTO 2001},
+  series       = {LNCS},
+  volume       = {2139},
+  publisher    = {Springer},
+  pages        = {190--200},
+  year         = {2001},
+  note         = {doi: 10.1007/3-540-44647-8\_11}
+}
+
+@inproceedings{arapinis2019,
+  author       = {M. Arapinis and A. Gkaniatsou and D. Karakostas and A. Kiayias},
+  title        = {{A Formal Treatment of Hardware Wallets}},
+  booktitle    = {Financial Cryptography and Data Security (FC 2019)},
+  series       = {LNCS},
+  volume       = {11598},
+  publisher    = {Springer},
+  pages        = {426--445},
+  year         = {2019},
+  note         = {doi: 10.1007/978-3-030-32101-7\_26}
+}
+
+% --- Trabalhos relacionados (conferidas em 2026-12-08) -----------------------
+
+@inproceedings{gura2004,
+  author       = {N. Gura and A. Patel and A. Wander and H. Eberle and S. C. Shantz},
+  title        = {{Comparing Elliptic Curve Cryptography and RSA on 8-bit CPUs}},
+  booktitle    = {Cryptographic Hardware and Embedded Systems (CHES 2004)},
+  series       = {LNCS},
+  volume       = {3156},
+  publisher    = {Springer},
+  pages        = {119--132},
+  year         = {2004},
+  note         = {doi: 10.1007/978-3-540-28632-5\_9}
+}
+
+@inproceedings{liu2008,
+  author       = {A. Liu and P. Ning},
+  title        = {{TinyECC: A Configurable Library for Elliptic Curve Cryptography in Wireless Sensor Networks}},
+  booktitle    = {Int. Conf. on Information Processing in Sensor Networks (IPSN 2008)},
+  publisher    = {IEEE},
+  pages        = {245--256},
+  month        = apr,
+  year         = {2008},
+  note         = {doi: 10.1109/IPSN.2008.47}
+}
+
+@inproceedings{szczechowiak2008,
+  author       = {P. Szczechowiak and L. B. Oliveira and M. Scott and M. Collier and R. Dahab},
+  title        = {{NanoECC: Testing the Limits of Elliptic Curve Cryptography in Sensor Networks}},
+  booktitle    = {Wireless Sensor Networks (EWSN 2008)},
+  series       = {LNCS},
+  volume       = {4913},
+  publisher    = {Springer},
+  pages        = {305--320},
+  year         = {2008},
+  note         = {doi: 10.1007/978-3-540-77690-1\_19}
+}
+
+@article{dull2015,
+  author       = {M. D{\"u}ll and B. Haase and G. Hinterw{\"a}lder and M. Hutter and C. Paar and A. H. S{\'a}nchez and P. Schwabe},
+  title        = {{High-speed Curve25519 on 8-bit, 16-bit, and 32-bit microcontrollers}},
+  journal      = {Designs, Codes and Cryptography},
+  volume       = {77},
+  number       = {2--3},
+  pages        = {493--514},
+  month        = dec,
+  year         = {2015},
+  note         = {doi: 10.1007/s10623-015-0087-1}
+}
+
+@article{liu2016,
+  author       = {Z. Liu and H. Seo and J. Gro{\ss}sch{\"a}dl and H. Kim},
+  title        = {{Efficient Implementation of NIST-Compliant Elliptic Curve Cryptography for 8-bit AVR-Based Sensor Nodes}},
+  journal      = {IEEE Transactions on Information Forensics and Security},
+  volume       = {11},
+  number       = {7},
+  pages        = {1385--1397},
+  month        = jul,
+  year         = {2016},
+  note         = {doi: 10.1109/TIFS.2015.2491261}
+}
+
+@misc{microecc,
+  author       = {K. MacKay},
+  title        = {{micro-ecc: ECDH and ECDSA for 8-bit, 32-bit, and 64-bit processors}},
+  howpublished = {GitHub},
+  url          = {https://github.com/kmackay/micro-ecc},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@inproceedings{rafaiani2022,
+  author       = {G. Rafaiani and P. Santini and M. Baldi and F. Chiaraluce},
+  title        = {{Implementation of Ethereum Accounts and Transactions on Embedded IoT Devices}},
+  booktitle    = {2022 IEEE Int. Conf. on Omni-layer Intelligent Systems (COINS)},
+  pages        = {1--6},
+  year         = {2022},
+  note         = {doi: 10.1109/COINS54846.2022.9855005}
+}
+
+@article{suarez2018,
+  author       = {M. Su{\'a}rez-Albela and P. Fraga-Lamas and T. M. Fern{\'a}ndez-Caram{\'e}s},
+  title        = {{A Practical Evaluation on RSA and ECC-Based Cipher Suites for IoT High-Security Energy-Efficient Fog and Mist Computing Devices}},
+  journal      = {Sensors},
+  volume       = {18},
+  number       = {11},
+  pages        = {3868},
+  year         = {2018},
+  note         = {doi: 10.3390/s18113868}
+}
+
+@inproceedings{bamert2014,
+  author       = {T. Bamert and C. Decker and R. Wattenhofer and S. Welten},
+  title        = {{BlueWallet: The Secure Bitcoin Wallet}},
+  booktitle    = {Security and Trust Management (STM 2014)},
+  series       = {LNCS},
+  volume       = {8743},
+  publisher    = {Springer},
+  pages        = {65--80},
+  year         = {2014},
+  note         = {doi: 10.1007/978-3-319-11851-2\_5}
+}
+
+@inproceedings{gkaniatsou2017,
+  author       = {A. Gkaniatsou and M. Arapinis and A. Kiayias},
+  title        = {{Low-Level Attacks in Bitcoin Wallets}},
+  booktitle    = {Information Security (ISC 2017)},
+  series       = {LNCS},
+  volume       = {10599},
+  publisher    = {Springer},
+  pages        = {233--253},
+  year         = {2017},
+  note         = {doi: 10.1007/978-3-319-69659-1\_13}
+}
+
+@inproceedings{ometov2016,
+  author       = {A. Ometov and P. Masek and L. Malina and R. Florea and J. Hosek and S. Andreev and J. Hajny and J. Niutanen and Y. Koucheryavy},
+  title        = {{Feasibility characterization of cryptographic primitives for constrained (wearable) IoT devices}},
+  booktitle    = {2016 IEEE Int. Conf. on Pervasive Computing and Communication Workshops (PerCom Workshops)},
+  pages        = {1--6},
+  year         = {2016},
+  note         = {doi: 10.1109/PERCOMW.2016.7457161}
+}
+
+@article{svarcmajer2025,
+  author       = {M. {\v{S}}varcmajer and M. K{\"o}hler and Z. Krpi{\'c} and I. Luki{\'c}},
+  title        = {{Entropy Extraction from Wearable Sensors for Secure Cryptographic Key Generation in Blockchain and IoT Systems}},
+  journal      = {Sensors},
+  volume       = {25},
+  number       = {17},
+  pages        = {5298},
+  year         = {2025},
+  note         = {doi: 10.3390/s25175298}
+}
+
+@inproceedings{sturgess2022,
+  author       = {J. Sturgess and S. Eberz and I. Sluganovic and I. Martinovic},
+  title        = {{WatchAuth: User Authentication and Intent Recognition in Mobile Payments using a Smartwatch}},
+  booktitle    = {2022 IEEE European Symposium on Security and Privacy (EuroS\&P)},
+  pages        = {377--391},
+  year         = {2022},
+  note         = {doi: 10.1109/EuroSP53844.2022.00031}
+}
+
+@inproceedings{guerar2019,
+  author       = {M. Guerar and L. Verderame and M. Migliardi and A. Merlo},
+  title        = {{2GesturePIN: Securing PIN-Based Authentication on Smartwatches}},
+  booktitle    = {2019 IEEE 28th Int. Conf. on Enabling Technologies: Infrastructure for Collaborative Enterprises (WETICE)},
+  pages        = {327--333},
+  year         = {2019},
+  note         = {doi: 10.1109/WETICE.2019.00074}
+}
+
+@article{bojjagani2023,
+  author       = {S. Bojjagani and N. R. Seelam and N. K. Sharma and R. Uyyala and S. R. C. M. Akuri and A. K. Maurya},
+  title        = {{The use of IoT-based wearable devices to ensure secure lightweight payments in FinTech applications}},
+  journal      = {Journal of King Saud University -- Computer and Information Sciences},
+  volume       = {35},
+  number       = {9},
+  pages        = {101785},
+  year         = {2023},
+  note         = {doi: 10.1016/j.jksuci.2023.101785}
+}
+
+@article{he2020,
+  author       = {D. He and S. Li and C. Li and S. Zhu and S. Chan and W. Min and N. Guizani},
+  title        = {{Security Analysis of Cryptocurrency Wallets in Android-Based Applications}},
+  journal      = {IEEE Network},
+  volume       = {34},
+  number       = {6},
+  pages        = {114--119},
+  year         = {2020},
+  note         = {doi: 10.1109/MNET.011.2000025}
+}
+
+@inproceedings{uddin2021,
+  author       = {M. S. Uddin and M. Mannan and A. Youssef},
+  title        = {{Horus: A Security Assessment Framework for Android Crypto Wallets}},
+  booktitle    = {Security and Privacy in Communication Networks (SecureComm 2021)},
+  series       = {LNICST},
+  publisher    = {Springer},
+  pages        = {120--139},
+  year         = {2021},
+  note         = {doi: 10.1007/978-3-030-90022-9\_7}
+}
+
+@inproceedings{sentana2023,
+  author       = {I. W. B. Sentana and M. Ikram and M. A. Kaafar},
+  title        = {{An Empirical Analysis of Security and Privacy Risks in Android Cryptocurrency Wallet Apps}},
+  booktitle    = {Applied Cryptography and Network Security (ACNS 2023)},
+  series       = {LNCS},
+  publisher    = {Springer},
+  pages        = {699--725},
+  year         = {2023},
+  note         = {doi: 10.1007/978-3-031-33491-7\_26}
+}
+
+@inproceedings{stark2009,
+  author       = {E. Stark and M. Hamburg and D. Boneh},
+  title        = {{Symmetric Cryptography in Javascript}},
+  booktitle    = {2009 Annual Computer Security Applications Conference (ACSAC)},
+  pages        = {373--381},
+  year         = {2009},
+  note         = {doi: 10.1109/ACSAC.2009.42}
+}
+
+@misc{haustenne2011,
+  author       = {L. Haustenne and Q. De Neyer and O. Pereira},
+  title        = {{Elliptic Curve Cryptography in JavaScript}},
+  howpublished = {Cryptology ePrint Archive, Paper 2011/654},
+  year         = {2011},
+  url          = {https://eprint.iacr.org/2011/654},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@inproceedings{wu2023,
+  author       = {M. Wu and W. Dong and Q. Zhao and Z. Pan and B. Hua},
+  title        = {{An Empirical Study of Lightweight JavaScript Engines}},
+  booktitle    = {2023 IEEE 23rd Int. Conf. on Software Quality, Reliability, and Security Companion (QRS-C)},
+  pages        = {413--422},
+  year         = {2023},
+  note         = {doi: 10.1109/QRS-C60940.2023.00103}
+}
+
+@article{christidis2016,
+  author       = {K. Christidis and M. Devetsikiotis},
+  title        = {{Blockchains and Smart Contracts for the Internet of Things}},
+  journal      = {IEEE Access},
+  volume       = {4},
+  pages        = {2292--2303},
+  year         = {2016},
+  note         = {doi: 10.1109/ACCESS.2016.2566339}
+}
+
+@inproceedings{dorri2017,
+  author       = {A. Dorri and S. S. Kanhere and R. Jurdak and P. Gauravaram},
+  title        = {{Blockchain for IoT security and privacy: The case study of a smart home}},
+  booktitle    = {2017 IEEE Int. Conf. on Pervasive Computing and Communications Workshops (PerCom Workshops)},
+  pages        = {618--623},
+  month        = mar,
+  year         = {2017},
+  note         = {doi: 10.1109/PERCOMW.2017.7917634}
+}
+
+@article{reyna2018,
+  author       = {A. Reyna and C. Mart{\'i}n and J. Chen and E. Soler and M. D{\'i}az},
+  title        = {{On blockchain and its integration with IoT. Challenges and opportunities}},
+  journal      = {Future Generation Computer Systems},
+  volume       = {88},
+  pages        = {173--190},
+  month        = nov,
+  year         = {2018},
+  note         = {doi: 10.1016/j.future.2018.05.046}
+}
+
+@inproceedings{profentzas2020,
+  author       = {C. Profentzas and M. Almgren and O. Landsiedel},
+  title        = {{TinyEVM: Off-Chain Smart Contracts on Low-Power IoT Devices}},
+  booktitle    = {2020 IEEE 40th Int. Conf. on Distributed Computing Systems (ICDCS)},
+  pages        = {507--518},
+  year         = {2020},
+  note         = {doi: 10.1109/ICDCS47774.2020.00025}
+}
+
+@inproceedings{kurt2021,
+  author       = {A. Kurt and S. Mercan and O. Shlomovits and E. Erdin and K. Akkaya},
+  title        = {{LNGate: Powering IoT with Next Generation Lightning Micro-payments using Threshold Cryptography}},
+  booktitle    = {Proc. 14th ACM Conf. on Security and Privacy in Wireless and Mobile Networks (WiSec '21)},
+  pages        = {117--128},
+  year         = {2021},
+  note         = {doi: 10.1145/3448300.3467833}
+}
+
+@misc{l402,
+  author       = {{Lightning Labs}},
+  title        = {{L402: Lightning HTTP 402 Protocol}},
+  url          = {https://docs.lightning.engineering/the-lightning-network/l402},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@misc{thomas2015,
+  author       = {{S. Thomas e E. Schwartz}},
+  title        = {{A Protocol for Interledger Payments}},
+  howpublished = {White paper},
+  year         = {2015},
+  url          = {https://web.archive.org/web/20151204110223/https://interledger.org/interledger.pdf},
+  note         = {Acesso em: 8 dez. 2026}
+}
+
+@inproceedings{wang2026,
+  author       = {Q. Wang and Y. Yang and Y. Chen and S. Ji and M. Payer},
+  title        = {{When HTTP 402 Meets the Blockchain: Risks on Emerging x402 Payments}},
+  booktitle    = {35th USENIX Security Symposium (USENIX Security '26)},
+  pages        = {653--672},
+  month        = aug,
+  year         = {2026},
+  url          = {https://www.usenix.org/node/320914}
+}
+
+@misc{li2026,
+  author       = {{Z. Li, Q. Wang e Z. Wang}},
+  title        = {{Five Attacks on x402 Agentic Payment Protocol}},
+  howpublished = {arXiv:2605.11781},
+  month        = may,
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2605.11781}
+}
+
+@misc{ling2026,
+  author       = {{S. Ling, Y. Huang, Y. Du, Y. Chen, Y. Zhou, L. Wu e C. Wang}},
+  title        = {{Free-Riding the Agentic Web: A Systematic Security Analysis of x402 Payments}},
+  howpublished = {arXiv:2605.30998},
+  month        = may,
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2605.30998}
+}
+
+@misc{jiang2026,
+  author       = {{K. Jiang, M. Yu, Y. Chang, M. K. Jangid, J. Niu, C. Wang e Y. Zhang}},
+  title        = {{A Formal Analysis of Agent Payment Protocols}},
+  howpublished = {arXiv:2609.00060},
+  month        = aug,
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2609.00060}
+}
+
+@inproceedings{vaziry2026,
+  author       = {A. Vaziry and S. Rodriguez Garzon and A. K{\"u}pper},
+  title        = {{Enhancing the A2A Protocol with Blockchain-Based Identities and x402 Micropayments for Agentic AI}},
+  booktitle    = {Computational Intelligence (IJCCI 2025)},
+  series       = {CCIS},
+  volume       = {2827},
+  publisher    = {Springer},
+  pages        = {454--472},
+  year         = {2026},
+  note         = {doi: 10.1007/978-3-032-15632-7\_25}
+}
+
+@misc{cve202514505,
+  author       = {{GitHub Advisory Database}},
+  title        = {{CVE-2025-14505 (GHSA-848j-6mx2-7j84): Elliptic Uses a Cryptographic Primitive with a Risky Implementation}},
+  month        = jan,
+  year         = {2026},
+  url          = {https://github.com/advisories/GHSA-848j-6mx2-7j84},
+  note         = {Acesso em: 8 dez. 2026}
 }

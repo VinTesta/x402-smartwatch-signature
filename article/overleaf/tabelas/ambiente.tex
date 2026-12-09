@@ -1,9 +1,9 @@
-% Ambiente de testes (une as tabelas "Ambiente" das Fases 1 e 2 em docs/).
-\begin{table}[htbp]
+% Ambiente de testes.
+\begin{table*}[!t]
   \centering
   \caption{Ambiente de testes.}
   \label{tab:ambiente}
-  \small
+  \footnotesize
   \begin{tabularx}{\linewidth}{@{}lL@{}}
     \toprule
     \textbf{Item} & \textbf{Valor} \\
@@ -13,9 +13,8 @@
     Toolchain & Zeus CLI 1.10.1 (zpm 3.5.0: Rollup + \texttt{qjsc} do QuickJS 2020-07-05), Node.js 24, Linux \\
     Bibliotecas no relógio & \texttt{elliptic} 6.6.1, \texttt{js-sha3} 0.9.3, \texttt{bn.js} 4.12.5 (JS puro, sem \texttt{BigInt}) \\
     Servidor & Função serverless na Vercel (Node.js 22): NestJS 11.2.12, \texttt{@x402/core} e \texttt{@x402/evm} 2.32.0 (facilitator próprio), \texttt{viem} 2.58.6 \\
-    Rede e token & Fase 2: USDC na Base Sepolia (sem transação). Fase 3: USDT de teste próprio (ERC-20, 6 casas, EIP-3009; OpenZeppelin 5.6.1, solc 0.8.39) na Ethereum Sepolia \\
-    Referências de validação & \texttt{viem} no Node.js; QuickJS compilado para WASM (\texttt{quickjs-emscripten} 0.32.0); OpenSSL e \texttt{jose} na Fase 1 \\
+    Rede e token & USDT de teste próprio (ERC-20, 6 casas, EIP-3009; OpenZeppelin 5.6.1, solc 0.8.39) na Ethereum Sepolia \\
+    Referências de validação & \texttt{viem} no Node.js; QuickJS compilado para WASM (\texttt{quickjs-emscripten} 0.32.0); OpenSSL e \texttt{jose} (AES, HMAC-SHA256 e JWE) \\
     \bottomrule
   \end{tabularx}
-  \par\smallskip\footnotesize Fonte: elaborado pelo autor (2026).
-\end{table}
+\end{table*}

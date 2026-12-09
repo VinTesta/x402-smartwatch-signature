@@ -1,0 +1,19 @@
+% Comparação com trabalhos que assinam com curvas elípticas em dispositivos restritos.
+\begin{table*}[!t]
+  \centering
+  \caption{Comparação com trabalhos de curvas elípticas em dispositivos restritos.}
+  \label{tab:comparacao}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}lLLlll@{}}
+    \toprule
+    \textbf{Trabalho} & \textbf{Dispositivo} & \textbf{Implementação} & \textbf{Curva} & \textbf{Tempo medido} & \textbf{Pagamento na rede} \\
+    \midrule
+    Gura et al.~\cite{gura2004} & ATmega128 (8 bits, 8 MHz) & nativa & 160 bits & 0,81 s (multiplicação de ponto) & não \\
+    TinyECC~\cite{liu2008} & Imote2 (416 MHz) & nesC & secp160r1 & 12 ms (assinatura ECDSA) & não \\
+    Düll et al.~\cite{dull2015} & Cortex-M0 & nativa & Curve25519 & 3,6 milhões de ciclos (X25519) & não \\
+    BlueWallet~\cite{bamert2014} & token BLE dedicado (STM32F205) & nativa & secp256k1 & < 1 s (assinatura; > 90 s em 8 bits) & Bitcoin \\
+    Rafaiani et al.~\cite{rafaiani2022} & Cortex-M4 (180 MHz) & C (micro-ecc) & secp256k1 & $\approx$ 117 ms (assinatura) & Ethereum (Ropsten) \\
+    \textbf{Este trabalho} & \textbf{relógio Amazfit Bip 6} & \textbf{JS interpretado, sem BigInt} & \textbf{secp256k1} & \textbf{$\approx$ 21 s (assinatura)} & \textbf{x402 (Ethereum Sepolia)} \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}

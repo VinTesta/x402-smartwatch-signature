@@ -1,20 +1,33 @@
 // Side Service (roda dentro do app Zepp no celular).
-// Papel: transporte. Busca a cobrança no invoice-server e repassa ao relógio.
-// Também entrega ao relógio a chave privada de TESTE salva no Settings App.
+// Papel: transporte. Lista as cobranças da carteira e entrega ao servidor o pagamento que o
+// RELÓGIO montou e assinou (x402: header PAYMENT-SIGNATURE). O celular não decide nada: não
+// conhece o que é válido, só repassa. Também entrega ao relógio a chave privada de TESTE salva no
+// Settings App (concessão da fase de teste).
 import { BaseSideService, settingsLib } from '@zeppos/zml/base-side'
 import {
   DEFAULT_SERVER_URL,
   SETTINGS_KEY_URL,
   SETTINGS_KEY_PRIVATE_KEY,
   INVOICE_PATH,
-  VALIDATE_PATH,
+  paymentPath,
   METHODS,
 } from '../shared/config.js'
 import { addressFromPrivateKey } from '../shared/eth-address.js'
+import { jsonToBase64, base64ToJson } from '../shared/base64.js'
+// Carteira de TESTE e URL embutidas (arquivo gerado, fora do git: tools/gen-test-wallet.mjs).
+// Têm PRIORIDADE sobre o Settings App, que não aparece no app Zepp e pode guardar valores antigos
+// da Fase 2 sem que dê para ver ou apagar (2026-12-03).
+import { TEST_PRIVATE_KEY, TEST_SERVER_URL } from '../shared/test-wallet.js'
+
+const HTTP_TIMEOUT_MS = 60000
 
 function serverUrl() {
   const fromSettings = settingsLib.getItem(SETTINGS_KEY_URL)
-  const url = ((fromSettings && String(fromSettings).trim()) || DEFAULT_SERVER_URL).replace(/\/+$/, '')
+  const url = (
+    String(TEST_SERVER_URL || '').trim() ||
+    (fromSettings && String(fromSettings).trim()) ||
+    DEFAULT_SERVER_URL
+  ).replace(/\/+$/, '')
   // O fetch do iOS rejeita URL sem esquema ("URL incompatível"): assume https.
   if (url && !/^https?:\/\//i.test(url)) return 'https://' + url
   return url
@@ -33,78 +46,110 @@ function errorMessage(e) {
   return String((e && e.message) || e)
 }
 
-const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
-
-// GET <servidor>/invoice?from=..&to=.. -> { ok, status, ms, invoice } ou { ok: false, error }
-// from/to vêm do relógio (endereços); só são repassados se tiverem formato de endereço.
-async function fetchInvoice(params) {
-  const base = serverUrl()
-  if (!base) return { ok: false, error: 'URL do servidor não configurada (Settings App)' }
-
-  const query = []
-  for (const name of ['from', 'to']) {
-    const value = params && params[name]
-    if (value === undefined || value === null || value === '') continue
-    if (!ADDRESS_RE.test(String(value))) return { ok: false, error: name + ' inválido: esperado endereço 0x + 40 hex' }
-    query.push(name + '=' + encodeURIComponent(String(value)))
+// Header da resposta sem depender da caixa do nome (cada plataforma devolve de um jeito).
+function findHeader(headers, name) {
+  if (!headers || typeof headers !== 'object') return null
+  const wanted = name.toLowerCase()
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === wanted) {
+      const value = headers[key]
+      return Array.isArray(value) ? value[0] : value
+    }
   }
-  const url = base + INVOICE_PATH + (query.length ? '?' + query.join('&') : '')
-  console.log('[side] GET ' + url)
-  const t0 = Date.now()
-  const res = await fetch({ url, method: 'GET', headers: { Accept: 'application/json' } })
-  const ms = Date.now() - t0
-  const body = parseBody(res.body)
-  console.log('[side] /invoice HTTP ' + res.status + ' em ' + ms + ' ms: ' + JSON.stringify(body))
-
-  if (res.status < 200 || res.status >= 300) {
-    return { ok: false, status: res.status, ms, error: 'HTTP ' + res.status }
-  }
-  if (!body || typeof body !== 'object' || !body.typedData) {
-    return { ok: false, status: res.status, ms, error: 'resposta sem typedData' }
-  }
-  return { ok: true, status: res.status, ms, invoice: body }
+  return null
 }
 
-// POST <servidor>/validate com { publicKey, transaction, signature } vindos do relógio.
-// -> { ok, status, ms, result } (result = resposta do servidor) ou { ok: false, error }
-// O celular só repassa: quem decide se a assinatura vale é o servidor (viem).
-async function validateSignature(params) {
+const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
+const ID_RE = /^0x[0-9a-fA-F]{64}$/
+
+// Só os campos que o relógio usa (mensagem BLE menor).
+function compactInvoice(inv) {
+  return {
+    id: inv.id,
+    payer: inv.payer,
+    description: inv.description,
+    expiresAt: inv.expiresAt,
+    display: inv.display,
+    paymentRequirements: inv.paymentRequirements,
+  }
+}
+
+// GET <servidor>/invoice?payer=..&status=pending&limit=..
+// -> { ok, status, ms, serverNow, invoices } ou { ok: false, error }
+async function listInvoices(params) {
   const base = serverUrl()
   if (!base) return { ok: false, error: 'URL do servidor não configurada (Settings App)' }
-  if (!params || !params.publicKey || !params.transaction || !params.signature) {
-    return { ok: false, error: 'faltam publicKey, transaction ou signature' }
+  const payer = params && params.payer
+  if (!ADDRESS_RE.test(String(payer))) return { ok: false, error: 'payer inválido: esperado endereço 0x + 40 hex' }
+  const limit = Math.max(1, Math.min(50, Number(params.limit) || 5))
+
+  const url = base + INVOICE_PATH + '?payer=' + payer + '&status=pending&limit=' + limit
+  console.log('[side] GET ' + url)
+  const t0 = Date.now()
+  const res = await fetch({ url, method: 'GET', headers: { Accept: 'application/json' }, timeout: HTTP_TIMEOUT_MS })
+  const ms = Date.now() - t0
+  const body = parseBody(res.body)
+  console.log('[side] /invoice HTTP ' + res.status + ' em ' + ms + ' ms')
+
+  if (res.status < 200 || res.status >= 300 || !body || !Array.isArray(body.invoices)) {
+    return { ok: false, status: res.status, ms, error: (body && body.message) || 'HTTP ' + res.status }
   }
-  const url = base + VALIDATE_PATH
-  const payload = JSON.stringify({
-    publicKey: params.publicKey,
-    transaction: params.transaction,
-    signature: params.signature,
-  })
-  console.log('[side] POST ' + url + ' ' + payload)
+  // payer e server voltam para o relógio mostrar QUAL carteira e QUAL servidor foram consultados
+  // (diagnóstico: chave errada no Settings App = lista vazia sem erro nenhum).
+  return {
+    ok: true,
+    status: res.status,
+    ms,
+    serverNow: body.now,
+    payer: String(payer).toLowerCase(),
+    server: base.replace(/^https?:\/\//i, ''),
+    invoices: body.invoices.map(compactInvoice),
+  }
+}
+
+// POST <servidor>/invoice/{id}/payment com PAYMENT-SIGNATURE = base64(JSON do PaymentPayload).
+// O payload vem pronto e assinado do relógio; aqui só se codifica e envia.
+// -> { ok: true, httpStatus, ms, body, paymentResponse } (ok = o servidor respondeu; quem
+//    interpreta 200/402/409 é o relógio) ou { ok: false, error } (falha de transporte)
+async function payInvoice(params) {
+  const base = serverUrl()
+  if (!base) return { ok: false, error: 'URL do servidor não configurada (Settings App)' }
+  if (!params || !ID_RE.test(String(params.id))) return { ok: false, error: 'id da cobrança inválido' }
+  if (!params.paymentPayload || typeof params.paymentPayload !== 'object') return { ok: false, error: 'paymentPayload ausente' }
+
+  const url = base + paymentPath(params.id)
+  const header = jsonToBase64(params.paymentPayload)
+  console.log('[side] POST ' + url + ' (PAYMENT-SIGNATURE com ' + header.length + ' caracteres)')
   const t0 = Date.now()
   const res = await fetch({
     url,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: payload,
+    headers: { 'PAYMENT-SIGNATURE': header, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: '{}',
+    timeout: HTTP_TIMEOUT_MS,
   })
   const ms = Date.now() - t0
   const body = parseBody(res.body)
-  console.log('[side] /validate HTTP ' + res.status + ' em ' + ms + ' ms: ' + JSON.stringify(body))
-  if (!body || typeof body !== 'object') {
-    return { ok: false, status: res.status, ms, error: 'resposta inesperada do servidor (HTTP ' + res.status + ')' }
+  let paymentResponse = null
+  const raw = findHeader(res.headers, 'PAYMENT-RESPONSE')
+  if (raw) {
+    try {
+      paymentResponse = base64ToJson(raw)
+    } catch (e) {
+      console.log('[side] PAYMENT-RESPONSE ilegível: ' + errorMessage(e))
+    }
   }
-  if (res.status < 200 || res.status >= 300) {
-    return { ok: false, status: res.status, ms, error: body.error || 'HTTP ' + res.status }
-  }
-  return { ok: true, status: res.status, ms, result: body }
+  console.log('[side] pagamento HTTP ' + res.status + ' em ' + ms + ' ms: ' + JSON.stringify(body))
+  return { ok: true, httpStatus: res.status, ms, body, paymentResponse }
 }
 
 // Chave privada do Settings App + endereço derivado aqui no celular (o getPublic é caro
 // demais no relógio). A chave nunca é logada.
 function readKeyAndAddress() {
-  const raw = String(settingsLib.getItem(SETTINGS_KEY_PRIVATE_KEY) || '').trim()
-  if (!raw) return { ok: false, error: 'chave privada não configurada (Settings App)' }
+  const embedded = String(TEST_PRIVATE_KEY || '').trim()
+  const raw = embedded || String(settingsLib.getItem(SETTINGS_KEY_PRIVATE_KEY) || '').trim()
+  const source = embedded ? 'embutida' : 'Settings App'
+  if (!raw) return { ok: false, error: 'chave privada não configurada (shared/test-wallet.js ou Settings App)' }
   const hex = raw.indexOf('0x') === 0 ? raw.slice(2) : raw
   if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
     return { ok: false, error: 'chave privada inválida: esperado 32 bytes em hex' }
@@ -116,22 +161,31 @@ function readKeyAndAddress() {
   } catch (e) {
     return { ok: false, error: 'falha ao derivar o endereço: ' + errorMessage(e) }
   }
-  return { ok: true, privateKey, address }
+  return { ok: true, privateKey, address, source }
 }
 
 // key.get: chave + endereço (o relógio pede só na hora de assinar).
 function getPrivateKey() {
   const out = readKeyAndAddress()
-  if (out.ok) console.log('[side] key.get: endereço ' + out.address)
+  if (out.ok) console.log('[side] key.get: endereço ' + out.address + ' (chave ' + out.source + ')')
   return out
 }
 
-// address.get: só o endereço, sem a chave (usado para montar a cobrança).
+// address.get: só o endereço, sem a chave (usado para listar as cobranças).
 function getAddress() {
   const out = readKeyAndAddress()
   if (!out.ok) return out
-  console.log('[side] address.get: ' + out.address)
-  return { ok: true, address: out.address }
+  console.log('[side] address.get: ' + out.address + ' (chave ' + out.source + ')')
+  return { ok: true, address: out.address, source: out.source }
+}
+
+function respondAsync(promise, res, label) {
+  promise
+    .then((out) => res(null, out))
+    .catch((e) => {
+      console.log('[side] erro em ' + label + ': ' + errorMessage(e))
+      res(null, { ok: false, error: 'fetch falhou: ' + errorMessage(e) })
+    })
 }
 
 AppSideService(
@@ -142,23 +196,11 @@ AppSideService(
 
     onRequest(req, res) {
       switch (req.method) {
-        case METHODS.GET_INVOICE:
-          fetchInvoice(req.params)
-            .then((out) => res(null, out))
-            .catch((e) => {
-              console.log('[side] erro no fetch: ' + errorMessage(e))
-              res(null, { ok: false, error: 'fetch falhou: ' + errorMessage(e) })
-            })
-          return
+        case METHODS.LIST_INVOICES:
+          return respondAsync(listInvoices(req.params), res, METHODS.LIST_INVOICES)
 
-        case METHODS.VALIDATE:
-          validateSignature(req.params)
-            .then((out) => res(null, out))
-            .catch((e) => {
-              console.log('[side] erro no POST /validate: ' + errorMessage(e))
-              res(null, { ok: false, error: 'fetch falhou: ' + errorMessage(e) })
-            })
-          return
+        case METHODS.PAY_INVOICE:
+          return respondAsync(payInvoice(req.params), res, METHODS.PAY_INVOICE)
 
         case METHODS.GET_ADDRESS:
           res(null, getAddress())

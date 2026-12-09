@@ -1,13 +1,28 @@
-# Versão LaTeX para o Overleaf
+# Artigo em LaTeX
 
-Gerada em 2026-11-30 a partir de `../introduction-0.1.md`. Para usar: Overleaf → New Project →
-Upload Project → enviar o `.zip` desta pasta (compilador pdfLaTeX, o padrão).
+Fonte única do artigo, no formato IEEE (classe `IEEEtran`, modelo de conferência, duas colunas, A4).
+Compilar com pdfLaTeX + BibTeX (padrão do Overleaf; o `IEEEtran` já vem no TeX Live e no Overleaf).
 
 | Arquivo | Conteúdo |
 |---|---|
-| `main.tex` | Texto do artigo com `\cite{}` no lugar de `[n]` |
-| `referencias.bib` | As 38 referências; estilo `unsrt` numera pela ordem de citação ([1]–[38]) |
-| `tabelas/*.tex` | Uma tabela por arquivo, incluída com `\input{}` (dados de `docs/fase-1-*`, `docs/fase-2-*` e do teste da Fase 3) |
-| `figuras/` | Fotos da tela do relógio no pagamento x402 de 2026-12-04 (cópia de `docs/imagens/fase3-*`) |
+| `main.tex` | Texto do artigo |
+| `referencias.bib` | Referências no estilo `IEEEtran.bst` (numeradas pela ordem de citação); o bloco `@IEEEtranBSTCTL` troca "[Online]. Available:" por "Disponível em:" |
+| `tabelas/*.tex` | Uma tabela por arquivo, incluída com `\input{}`; as largas usam `table*` (ocupam as duas colunas) |
+| `figuras/` | Fotos da tela do relógio no pagamento x402 de 2026-12-04; figuras em TikZ: `arquitetura.tex` (arquitetura do sistema) e `sequencia.tex` (sequência de mensagens), incluídas por `*-figura.tex` |
 
-O Markdown continua sendo a fonte: mudanças no texto precisam ser repetidas aqui (ou no Overleaf).
+## Compilar localmente
+
+Precisa do TeX Live com o pacote de português do babel:
+
+```sh
+sudo apt install texlive-lang-portuguese latexmk
+cd article/overleaf && latexmk -pdf main.tex   # gera main.pdf
+latexmk -c                                     # limpa os arquivos auxiliares
+```
+
+No VS Code, a extensão LaTeX Workshop (`James-Yu.latex-workshop`) compila ao salvar e mostra o
+PDF numa aba ao lado.
+
+## Overleaf
+
+Overleaf → New Project → Upload Project → enviar o `.zip` desta pasta (compilador pdfLaTeX).

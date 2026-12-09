@@ -1,107 +1,273 @@
 % Artigo: assinatura x402 em um smartwatch Amazfit Bip 6 (Zepp OS).
-% Convertido de article/introduction-0.1.md em 2026-11-30.
+% Fonte única do artigo (o rascunho em Markdown foi removido em 2026-12-07).
+% Formato IEEE (classe IEEEtran, modelo de conferência, duas colunas).
 % Compilar com pdfLaTeX + BibTeX (padrão do Overleaf).
-\documentclass[12pt,a4paper]{article}
+\documentclass[conference,a4paper]{IEEEtran}
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[brazil]{babel}
-\usepackage{lmodern}
-\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{cite}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{amssymb} % \checkmark
 \usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X} % coluna X alinhada à esquerda
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
 % Ajuste de rótulos em português
 \addto\captionsbrazil{\renewcommand{\refname}{Referências}}
-
-\title{Assinatura de pagamentos x402 em um smartwatch Amazfit Bip 6 com Zepp OS}
-\author{Autor(es)}
-\date{2026}
+\renewcommand{\IEEEkeywordsname}{Palavras-chave}
 
 \begin{document}
 
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Assinatura de pagamentos x402 em um smartwatch Amazfit Bip 6 com Zepp OS}
+
+\author{\IEEEauthorblockN{Vinicius Testa Passos}
+\IEEEauthorblockA{\textit{Instituto de Tecnologia e Liderança}\\
+São Paulo, Brasil\\
+vinicius.passos@sou.inteli.edu.br}
+\and
+\IEEEauthorblockN{José Erinaldo da Fonseca}
+\IEEEauthorblockA{\textit{Instituto de Tecnologia e Liderança}\\
+São Paulo, Brasil\\
+erinaldo.fonseca@prof.inteli.edu.br}
+\and
+\IEEEauthorblockN{Bryan Kano Ferreira}
+\IEEEauthorblockA{\textit{Instituto de Tecnologia e Liderança}\\
+São Paulo, Brasil\\
+bryan.ferreira@prof.inteli.edu.br}}
+
 \maketitle
+
+\begin{abstract}
+Este artigo apresenta a implementação de pagamentos x402 assinados em um smartwatch Amazfit Bip 6 com Zepp OS, um dispositivo com processador e memória limitados, cujo runtime JavaScript não tem BigInt e que quase não tem funções nativas de criptografia. A assinatura EIP-712 de uma autorização EIP-3009 foi feita no relógio em JS puro, com a aritmética de 256 bits representada em blocos de 26 bits, e o celular foi tratado como um canal não confiável entre o relógio e um servidor de cobrança com middleware x402 e facilitator próprio. No experimento, a assinatura ECDSA na curva secp256k1 levou cerca de 21 s no relógio, de 400 a 700 vezes mais que o mesmo código em um computador de mesa, e o relógio pagou uma cobrança de 0,01 USDT na rede de testes Ethereum Sepolia, com 35,1 s do toque em ``Pagar'' até a confirmação da transação na rede. O código é aberto e serve de ponto de partida para carteiras em dispositivos com poucos recursos.
+\end{abstract}
+
+\begin{IEEEkeywords}
+x402, EIP-712, EIP-3009, smartwatch, Zepp OS, ECDSA, secp256k1, pagamentos em blockchain
+\end{IEEEkeywords}
 
 % ---------------------------------------------------------------------------
 \section{Introdução}
 
-Esse artigo tem como objetivo explorar a implementação do protocolo de assinatura x402~\cite{x402site} em um relógio inteligente Bip 6 da marca amazfit~\cite{amazfitbip6}. O protocolo x402 foi criado por pesquisadores e desenvolvedores da Coinbase~\cite{coinbasex402} com o objetivo de desbloquear uma camada de pagamentos agenticos na intenete. O foco foi criar uma protocolo que explora-se o código de retorno HTTP 402 Payment Required~\cite{rfc9110}, que foi introduzido anos atrás, porém, nunca teve um uso real na internet até os dias de hoje. O x402 traz com sigo um SDK completo com o objetivo de ser Make It Yourself, onde o prestador de um serviço pode implementar um middleware de pagamentos x402 simples e rápido. Além disso, diversas bibliotecas para diferentes ecossistemas de blockchain e diferentes redes como Ethereum~\cite{ethereum}, Solana~\cite{solana}, Stellar~\cite{stellar} e tantas outras já trazem consigo SDK de assinatura e implementação de pagamento com o x402.
+Esse artigo tem como objetivo explorar a implementação do protocolo de pagamentos x402~\cite{x402whitepaper} em um relógio inteligente Bip 6 da marca Amazfit~\cite{amazfitbip6}. O protocolo x402 foi criado por pesquisadores e desenvolvedores da Coinbase~\cite{x402whitepaper} com o objetivo de desbloquear uma camada de pagamentos agênticos na internet. O foco foi criar um protocolo que explorasse o código de retorno HTTP 402 Payment Required~\cite{rfc9110}, que foi introduzido anos atrás, porém nunca teve um uso real na internet até os dias de hoje. O x402 traz consigo um SDK completo~\cite{coinbasex402}, com o qual o prestador de um serviço pode implementar um middleware de pagamentos x402 de forma simples e rápida. Além disso, diversas bibliotecas para diferentes ecossistemas de blockchain e diferentes redes, como Ethereum, Solana, Stellar e tantas outras, já trazem consigo SDKs de assinatura e implementação de pagamento com o x402.
 
-A ideia desse artigo é discutir e sugerir uma implementação simples de assinatura em um smartwatch com sistema operacional Zepp OS~\cite{zeppdocs} simples que contem um compilador para JS básico sem funções e tipos como BigInt~\cite{ecma262}. Hoje em dia a maior parte das bibliotecas de criptografia modernas para JS como noble~\cite{noble} e viem~\cite{viem} usam o BigInt para representar números de até 256 bits, muito usados nos algoritmos de criptografia modernos.
+A ideia desse artigo é discutir e sugerir uma implementação simples de assinatura em um smartwatch com o sistema operacional Zepp OS~\cite{zeppdocs}, que executa os apps em um motor JS básico, sem funções e tipos como o BigInt~\cite{ecma262}. Hoje em dia a maior parte das bibliotecas de criptografia modernas para JS, como a noble~\cite{noble} e a viem~\cite{viem}, usa o BigInt para representar os números de até 256 bits muito usados nos algoritmos de criptografia modernos.
 
-O artigo conta com esse paper com demonstração de materiais, métodos e resultados e um repositório open-source para que outros pesquisadores e desenvolvedores construam suas próprias carteiras e soluções usando esse trabalho como ponto de partida.
+Levar a assinatura para o relógio tem uma motivação prática. O relógio fica no pulso do usuário, tem tela e botões próprios e pode servir como um dispositivo de aprovação separado do celular, com um papel parecido com o de uma carteira de hardware~\cite{arapinis2019,bamert2014}. Por outro lado, um relógio de entrada impõe quatro restrições fortes a essa ideia:
+
+\begin{itemize}
+  \item \textbf{Processador e memória limitados:} o relógio consegue processar e guardar poucas informações de cada vez. Cálculos longos bloqueiam a interface, e as mensagens trocadas com o celular precisam ser pequenas.
+  \item \textbf{Sem BigInt:} o motor JS não oferece o tipo que as bibliotecas modernas de criptografia usam para representar os números de 256 bits.
+  \item \textbf{Quase nenhuma criptografia nativa:} o relógio tem poucas funções nativas de criptografia, e nenhuma delas serve para assinar uma transação Ethereum. Segundo a documentação, por exemplo, o ECDSA nativo só aceita resumos MD5, e não o Keccak-256 que o EIP-712 exige.
+  \item \textbf{Celular como intermediário:} o relógio não tem Wi-Fi nem rede celular, então toda a comunicação com a internet passa pelo celular, que não pode ser tratado como confiável.
+\end{itemize}
+
+Este trabalho trata cada uma dessas restrições. A criptografia é feita em JS puro, com os números de 256 bits representados em blocos de 26 bits, sem depender do BigInt nem das funções nativas (seção~\ref{sec:app-relogio}). As partes mais caras do cálculo são feitas uma vez por sessão, como a montagem da curva, ou passadas ao celular, como o cálculo do endereço da carteira, e as mensagens levam só os campos que o relógio usa. E a integridade do pagamento depende só da assinatura e da conferência dos dados na tela do relógio, de modo que o celular apenas transporta as mensagens (seção~\ref{sec:arquitetura}). Não foi encontrado nenhum trabalho que assine transações de blockchain em um smartwatch comercial nessas condições (seção~\ref{sec:relacionados}).
+
+As contribuições deste trabalho são:
+
+\begin{itemize}
+  \item um levantamento, feito no próprio aparelho, dos recursos do runtime JS do Zepp OS e do comportamento da API nativa de criptografia do Amazfit Bip 6, que diferem da documentação;
+  \item uma implementação da assinatura EIP-712 de autorizações EIP-3009 em JS puro, sem BigInt, que roda no relógio;
+  \item uma arquitetura de pagamento x402 em que o celular é tratado como um canal não confiável e o servidor usa um facilitator próprio;
+  \item medições do custo de cada etapa no relógio e de um pagamento completo, liquidado na rede de testes Ethereum Sepolia;
+  \item o código aberto do relógio, do celular, do servidor e do contrato, para que outros pesquisadores e desenvolvedores construam suas próprias carteiras e soluções usando este trabalho como ponto de partida.
+\end{itemize}
+
+O restante do artigo está organizado assim. A seção~\ref{sec:referencial} apresenta o referencial teórico, e a seção~\ref{sec:relacionados}, os trabalhos relacionados. A seção~\ref{sec:materiais} descreve os materiais, a arquitetura e os experimentos, e a seção~\ref{sec:resultados} apresenta os resultados. A seção~\ref{sec:discussao} discute os resultados, o modelo de ameaças e as limitações, e a seção~\ref{sec:conclusao} conclui o trabalho.
 
 % ---------------------------------------------------------------------------
-\section{Materiais de Métodos}
+\section{Referencial Teórico}\label{sec:referencial}
+
+\subsection{Blockchain e Ethereum}
+
+Uma blockchain é um livro-razão distribuído em que as transações são agrupadas em blocos encadeados por hash, e a ordem dos blocos é decidida por um mecanismo de consenso entre os participantes da rede~\cite{nakamoto2008,bonneau2015}. O Ethereum~\cite{buterin2014,wood2025} estende essa ideia com contratos inteligentes: programas guardados na própria rede, executados por todos os nós e com estado próprio. No Ethereum, uma conta externa é controlada por uma chave privada, e o endereço da conta são os últimos 20 bytes do Keccak-256 da chave pública. Toda transação precisa ser assinada por essa chave e paga uma taxa em ETH, chamada gás, proporcional ao processamento que exige. Além da rede principal existem redes de teste, como a Sepolia~\cite{sepolia}, em que a moeda não tem valor e que servem para testar contratos e aplicações.
+
+\subsection{Tokens e autorizações assinadas}
+
+Um token é um contrato inteligente que mantém o saldo de cada conta. O padrão ERC-20~\cite{erc20} define a interface comum desses contratos, com funções para transferir e consultar saldos. Em uma transferência comum, o próprio dono dos tokens envia a transação e paga o gás. O EIP-3009~\cite{eip3009}, ainda em estado de rascunho, acrescenta a função \texttt{transferWithAuthorization}: o dono assina, fora da rede, uma autorização com o destinatário, o valor, uma janela de validade (\texttt{validAfter} e \texttt{validBefore}) e um nonce de 32 bytes, e qualquer outra conta pode enviar essa autorização ao contrato e pagar o gás. O contrato confere a assinatura e recusa um nonce já usado, o que impede que a mesma autorização seja usada duas vezes. É esse tipo de mecanismo que permite pagar com tokens sem ter ETH.
+
+\subsection{Criptografia de curvas elípticas e ECDSA}
+
+A criptografia de curvas elípticas foi proposta de forma independente por Miller~\cite{miller1985} e Koblitz~\cite{koblitz1987}. Uma curva elíptica sobre um corpo finito $\mathbb{F}_p$ é o conjunto dos pontos $(x, y)$ que satisfazem uma equação como $y^2 = x^3 + ax + b \bmod p$, junto com um ponto no infinito. Esses pontos formam um grupo com uma operação de soma, e a multiplicação de um ponto $G$ por um inteiro $k$, escrita $kG$, é fácil de calcular. O caminho inverso, descobrir $k$ a partir de $G$ e $kG$, é o problema do logaritmo discreto em curvas elípticas, para o qual não se conhece algoritmo eficiente em curvas bem escolhidas~\cite{hankerson2004}. Por isso a criptografia de curvas elípticas consegue a mesma segurança que o RSA com chaves bem menores, o que a torna adequada a dispositivos com poucos recursos.
+
+O Bitcoin e o Ethereum usam a curva secp256k1~\cite{sec2}, com $a = 0$ e $b = 7$, sobre um primo $p$ de 256 bits. A chave privada é um inteiro $d$ e a chave pública é o ponto $Q = dG$, onde $G$ é o ponto gerador da curva e $n$ é a ordem dele. No ECDSA~\cite{johnson2001,sec1}, para assinar o hash $e$ de uma mensagem escolhe-se um nonce secreto $k$, calcula-se $R = kG$, $r = x_R \bmod n$ e $s = k^{-1}(e + rd) \bmod n$; a assinatura é o par $(r, s)$. O nonce $k$ não pode se repetir nem ser previsível: duas assinaturas com o mesmo $k$, ou com valores de $k$ enviesados, permitem calcular a chave privada, o que já foi explorado em carteiras de criptomoedas~\cite{breitner2019}. O RFC 6979~\cite{rfc6979} elimina a dependência de um bom gerador aleatório ao derivar $k$ de forma determinística a partir da chave e da mensagem, com HMAC. No Ethereum, a assinatura carrega ainda um valor $v$ que permite recuperar a chave pública a partir de $(r, s)$, e o EIP-2~\cite{eip2} exige o $s$ na metade inferior do intervalo, para que cada assinatura tenha uma única forma válida.
+
+\subsection{Hash e dados estruturados}
+
+O Ethereum usa o Keccak-256, a versão original da função que deu origem ao SHA-3~\cite{fips202}, com uma pequena diferença no preenchimento. Assinar um hash que o usuário não consegue ler é perigoso, porque ele pode estar autorizando algo diferente do que imagina. O EIP-712~\cite{eip712} define como calcular o hash de dados estruturados e tipados: cada estrutura tem um tipo declarado, e o valor assinado é o Keccak-256 de $\texttt{0x1901} \parallel \mathit{domainSeparator} \parallel \mathit{hashStruct}(\mathit{mensagem})$. O separador de domínio inclui o nome e a versão do contrato, o chainId da rede e o endereço do contrato, o que impede que uma assinatura feita para um contrato ou uma rede seja aceita em outro. Por isso, fixar o domínio no relógio garante que a assinatura só vale para o token e a rede esperados.
+
+\subsection{Aritmética de precisão múltipla}
+
+Os algoritmos de curvas elípticas trabalham com inteiros de 256 bits, maiores que os tipos nativos dos processadores e da maioria das linguagens. Quando a linguagem não oferece inteiros de tamanho arbitrário, cada número é representado por um vetor de blocos menores (\textit{limbs}) e as operações são feitas bloco a bloco, como na aritmética escolar, propagando o ``vai um''~\cite{hac1996}. Em JS, o tipo Number é um ponto flutuante de 64 bits que só representa inteiros exatos até $2^{53}$~\cite{ecma262}; por isso o bn.js~\cite{bnjs} usa blocos de 26 bits, cujo produto, de 52 bits, ainda cabe em um Number sem perda. A redução módulo $p$, a operação mais frequente, pode ser acelerada com a redução de Montgomery~\cite{montgomery1985} ou, para primos de forma especial como o da secp256k1, com reduções específicas~\cite{hankerson2004}. O tipo BigInt, introduzido no ECMAScript 2020~\cite{ecma262}, faz essas contas dentro do próprio motor JS, e é nele que se apoiam bibliotecas modernas como a noble~\cite{noble}.
+
+\subsection{Carteiras}
+
+Uma carteira é o software ou o dispositivo que guarda as chaves privadas e assina as transações do usuário~\cite{bonneau2015}. Quem tem a chave controla os fundos, então a guarda da chave é o principal problema de segurança de uma carteira, e também um problema de usabilidade~\cite{eskandari2015}. As carteiras podem ser custodiais, quando um terceiro guarda a chave, ou não custodiais, quando a chave fica com o usuário. Carteiras quentes ficam em dispositivos ligados à internet, como celulares e computadores, e são mais práticas, porém mais expostas. Carteiras de hardware isolam a chave em um dispositivo dedicado, que mostra a transação na própria tela e só devolve a assinatura~\cite{arapinis2019}. Neste trabalho o relógio faz o papel de um dispositivo de assinatura separado do celular, mas sem o hardware dedicado de uma carteira de hardware.
+
+\subsection{Protocolo x402}\label{sec:ref-x402}
+
+O código HTTP 402 Payment Required foi reservado para uso futuro desde as primeiras versões do HTTP e continua sem um uso padronizado~\cite{rfc9110}. O x402~\cite{x402whitepaper,coinbasex402} propõe usar esse código para pagamentos na internet feitos por pessoas, programas e agentes de IA. Na versão 2 do protocolo, quando um cliente pede um recurso pago sem pagamento, o servidor responde 402 com os requisitos de pagamento no header \texttt{PAYMENT-REQUIRED}: esquema, rede, token, valor, destinatário e tempo máximo. O cliente monta e assina o pagamento e repete o pedido com o header \texttt{PAYMENT-SIGNATURE}. O servidor verifica e liquida o pagamento e devolve o recurso com o resultado da liquidação no header \texttt{PAYMENT-RESPONSE}. A verificação e a liquidação podem ser delegadas a um facilitator, um serviço que confere o pagamento e envia a transação à rede. No esquema \texttt{exact} para redes EVM, o método padrão é uma autorização EIP-3009: o facilitator paga o gás, mas não pode mudar o valor nem o destinatário, porque eles fazem parte da assinatura do cliente.
+
+\subsection{Computação na borda e dispositivos vestíveis}
+
+A computação na borda (\textit{edge computing}) leva parte do processamento para perto de onde os dados são gerados, em dispositivos e servidores próximos do usuário, em vez de concentrá-lo na nuvem~\cite{shi2016,satyanarayanan2017}. Os dispositivos da borda têm pouca CPU, memória e energia, e muitas vezes dependem de outro dispositivo para chegar à internet. Os smartwatches são um exemplo: ficam no pulso do usuário, têm tela e botões próprios e se conectam por Bluetooth ao celular. Para facilitar o desenvolvimento nesses aparelhos, vários sistemas usam motores JS compactos, como o JerryScript~\cite{gavrin2015} e o QuickJS~\cite{quickjs,wu2023}. A documentação do Zepp OS~\cite{zeppdocs} não diz qual motor usa e informa suporte ao ES6, mas o Zeus CLI compila os mini apps com o compilador do QuickJS (seção~\ref{sec:materiais}). Esses motores priorizam o uso de memória e o tamanho, e nem sempre incluem todos os recursos da linguagem.
+
+% ---------------------------------------------------------------------------
+\section{Trabalhos Relacionados}\label{sec:relacionados}
+
+\subsection{Curvas elípticas em dispositivos restritos}
+
+A viabilidade da criptografia de curvas elípticas em dispositivos com poucos recursos é estudada há duas décadas. Gura et al.~\cite{gura2004} mostraram que uma multiplicação de ponto em uma curva de 160 bits levava 0,81 s em um ATmega128 de 8 bits a 8 MHz. A biblioteca TinyECC~\cite{liu2008} levou o ECDSA a nós de redes de sensores, com assinaturas em 12 ms em um Imote2 a 416 MHz, e o NanoECC~\cite{szczechowiak2008} testou os limites das curvas elípticas e dos emparelhamentos em nós MICA2 e Tmote Sky. Trabalhos posteriores otimizaram curvas específicas para microcontroladores de 8, 16 e 32 bits~\cite{dull2015,liu2016}; a troca de chaves X25519, por exemplo, custa cerca de 3,6 milhões de ciclos em um Cortex-M0~\cite{dull2015}. Na curva secp256k1, Rafaiani et al.~\cite{rafaiani2022} usaram a biblioteca micro-ecc~\cite{microecc} em um Cortex-M4 a 180 MHz para criar transações Ethereum, com cerca de 117 ms por assinatura, e as enviaram à rede de testes Ropsten. Suárez-Albela et al.~\cite{suarez2018} compararam suítes TLS com RSA e com curvas elípticas, incluindo a secp256k1, em um ESP32, e concluíram que as curvas elípticas gastam menos energia.
+
+Todos esses trabalhos usam código nativo, em C ou assembly, com acesso direto ao hardware. Neste trabalho a assinatura roda em JS interpretado, sem BigInt, em um aparelho de consumo em que os apps de terceiros são escritos em JS. A Tabela~\ref{tab:comparacao} resume a comparação.
+
+\input{tabelas/comparacao}
+
+\subsection{Carteiras de hardware e assinatura em dispositivos separados}
+
+As carteiras de hardware isolam a chave em um dispositivo dedicado, em geral com um elemento seguro, um chip projetado para resistir a ataques físicos. Arapinis et al.~\cite{arapinis2019} propuseram o primeiro modelo formal das operações dessas carteiras, e Gkaniatsou et al.~\cite{gkaniatsou2017} mostraram um ataque prático ao protocolo de comunicação de uma delas.
+
+O trabalho mais próximo deste é o BlueWallet~\cite{bamert2014}, um dispositivo com Bluetooth Low Energy, tela e botões que assina transações Bitcoin criadas por um ponto de venda não confiável. Nele, uma assinatura ECDSA levou mais de 90 s no microcontrolador de 8 bits do módulo Bluetooth, o que levou os autores a incluir um coprocessador de 32 bits que assina em menos de um segundo; um pagamento completo levou cerca de 20 s. Este trabalho segue a mesma ideia, de assinar em um dispositivo separado e conferir os dados em uma tela própria, mas usa um relógio comercial sem hardware dedicado e um protocolo atual de pagamentos na web.
+
+\subsection{Criptografia e pagamentos em vestíveis}
+
+Ometov et al.~\cite{ometov2016} avaliaram primitivas criptográficas em smartphones, relógios inteligentes e placas embarcadas e concluíram que os vestíveis conseguem executá-las em tempo real. Švarcmajer et al.~\cite{svarcmajer2025} usaram os sensores de um relógio com Wear OS como fonte de entropia para gerar chaves em sistemas de blockchain e IoT, mas não assinaram transações. Nos pagamentos por aproximação, os trabalhos com relógios tratam principalmente da autenticação do usuário: o WatchAuth~\cite{sturgess2022} usa o gesto de encostar o relógio no terminal como biometria e como sinal da intenção de pagar, e o 2GesturePIN~\cite{guerar2019} protege o PIN com dois gestos. Bojjagani et al.~\cite{bojjagani2023} propuseram um protocolo leve de pagamento para vestíveis com ECIES, ECDSA e AES, analisado formalmente. Não foi encontrado nenhum trabalho revisado por pares que assine transações de blockchain em um smartwatch comercial ou que meça o tempo dessa assinatura.
+
+Do lado do celular, estudos sobre carteiras de criptomoedas para Android encontraram aplicativos que guardam informações sensíveis sem proteção e vetores de ataque vindos do próprio sistema~\cite{he2020,uddin2021,sentana2023}. Esses resultados reforçam a decisão de tratar o celular como um canal não confiável.
+
+\subsection{Criptografia em JavaScript}
+
+Bibliotecas de criptografia em JS existem desde antes do BigInt. A SJCL~\cite{stark2009} implementou criptografia simétrica para navegadores, e Haustenne et al.~\cite{haustenne2011} estudaram como implementar curvas elípticas em JS puro, com a multiplicação de inteiros feita em blocos. Wu et al.~\cite{wu2023} compararam motores JS leves, como o QuickJS, o JerryScript e o Duktape, quanto à conformidade com o ECMAScript e ao desempenho, mas sem cargas de criptografia. Não foi encontrado nenhum estudo de desempenho de criptografia de chave pública nesses motores embarcados.
+
+\subsection{Blockchain para IoT e pagamentos máquina a máquina}
+
+Revisões sobre blockchain e IoT~\cite{christidis2016,reyna2018} discutem como dispositivos podem participar de redes e contratos, e Dorri et al.~\cite{dorri2017} propõem uma blockchain leve para uma casa inteligente. Para pagamentos, o TinyEVM~\cite{profentzas2020} executa contratos fora da rede em dispositivos IoT de baixo consumo, e o LNGate~\cite{kurt2021} usa criptografia de limiar para levar micropagamentos da Lightning Network a dispositivos IoT. O uso do código HTTP 402 também tem antecedentes: o L402~\cite{l402} combina o 402 com faturas da Lightning Network, e o Interledger~\cite{thomas2015} propõe pagamentos entre livros-razão diferentes.
+
+Os trabalhos acadêmicos sobre o x402 são recentes e tratam principalmente de segurança. Wang et al.~\cite{wang2026} encontraram violações de regras de segurança em todos os 15 facilitators que testaram; outros trabalhos descrevem ataques práticos ao protocolo e aos SDKs~\cite{li2026,ling2026} e fazem uma análise formal de protocolos de pagamento para agentes~\cite{jiang2026}; e Vaziry et al.~\cite{vaziry2026} integram o x402 a um protocolo de comunicação entre agentes de IA. Nenhum deles usa um cliente com recursos restritos.
+
+% ---------------------------------------------------------------------------
+\section{Materiais e Métodos}\label{sec:materiais}
 
 \subsection{Materiais}
 
-Para os testes foram usados três dispositivos e um conjunto de bibliotecas e ferramentas em JS. Os dispositivos são um smartwatch Amazfit Bip 6~\cite{amazfitbip6}, que guarda a chave e faz a assinatura, um smartphone iPhone 16e~\cite{iphone16e} com o aplicativo Zepp, que faz a ponte com a internet, e um servidor Node.js hospedado na Vercel~\cite{vercel}, que gera a cobrança, confere a assinatura e liquida o pagamento na rede.
+Para os testes foram usados três dispositivos e um conjunto de bibliotecas e ferramentas em JS. Os dispositivos são um smartwatch Amazfit Bip 6~\cite{amazfitbip6}, que confere a cobrança e faz a assinatura, um smartphone iPhone 16e com o aplicativo Zepp, que faz a ponte com a internet, e um servidor Node.js hospedado na Vercel, que gera a cobrança, confere a assinatura e liquida o pagamento na rede.
 
-No relógio a assinatura foi feita em JS puro, sem BigInt, usando as bibliotecas elliptic 6.6.1~\cite{elliptic} para a curva secp256k1~\cite{sec2} e o ECDSA~\cite{sec1} com nonce determinístico do RFC 6979~\cite{rfc6979}, bn.js 4.12.5~\cite{bnjs} para os números de 256 bits, representados com Number em blocos (limbs) de 26 bits, e js-sha3 0.9.3~\cite{jssha3} para o Keccak-256~\cite{fips202}. A mensagem assinada é uma autorização TransferWithAuthorization do EIP-3009~\cite{eip3009} estruturada em EIP-712~\cite{eip712}, com \texttt{s} baixo seguindo o EIP-2~\cite{eip2}. Na segunda fase o domínio assinado era o do contrato do USDC~\cite{usdc} na rede Base Sepolia~\cite{base} e, na terceira, o de um token de teste próprio na rede Ethereum Sepolia~\cite{sepolia} (seção~\ref{sec:conexao}). A comunicação entre relógio e celular usou a biblioteca ZML 0.0.38~\cite{zml} e o build do app foi feito com o Zeus CLI~\cite{zeus} da Zepp, que compila o código com o qjsc do QuickJS~\cite{quickjs}.
+No relógio a assinatura foi feita em JS puro, sem BigInt, usando as bibliotecas elliptic 6.6.1~\cite{elliptic} para a curva secp256k1~\cite{sec2} e o ECDSA~\cite{sec1} com nonce determinístico do RFC 6979~\cite{rfc6979}, bn.js 4.12.5~\cite{bnjs} para os números de 256 bits, representados com Number em blocos (limbs) de 26 bits, e js-sha3 0.9.3~\cite{jssha3} para o Keccak-256~\cite{fips202}. A mensagem assinada é uma autorização TransferWithAuthorization do EIP-3009~\cite{eip3009} estruturada em EIP-712~\cite{eip712}, com \texttt{s} baixo seguindo o EIP-2~\cite{eip2}. O token utilizado é de teste próprio na rede Ethereum Sepolia~\cite{sepolia} (seção~\ref{sec:conexao}). A comunicação entre relógio e celular usou a biblioteca ZML 0.0.38~\cite{zml} e o build do app foi feito com o Zeus CLI~\cite{zeus} da Zepp, que compila o código com o qjsc do QuickJS~\cite{quickjs}.
 
-Para validar os resultados fora do relógio foram usados o Node.js 24~\cite{nodejs}, a biblioteca viem 2.58.6~\cite{viem} (que usa noble~\cite{noble} por baixo) como verificador independente das assinaturas, e o QuickJS compilado para WebAssembly através do quickjs-emscripten 0.32.0~\cite{quickjsemscripten} para medir tempo e memória do fluxo no mesmo motor JS do relógio. Na primeira fase do estudo também foram usados o OpenSSL~\cite{openssl} e a biblioteca jose~\cite{jose} como referência para os testes de AES~\cite{fips197} e HMAC-SHA256~\cite{rfc2104,fips180} e do formato JWE~\cite{rfc7516,rfc7518}.
+Para validar os resultados fora do relógio foram usados o Node.js 24, a biblioteca viem 2.58.6~\cite{viem} (que usa noble~\cite{noble} por baixo) como verificador independente das assinaturas, e o QuickJS compilado para WebAssembly através do quickjs-emscripten 0.32.0~\cite{quickjsemscripten} para medir tempo e memória do fluxo no mesmo motor JS do relógio. Nas medições de desempenho em operações de 32 bits também foram usados o OpenSSL~\cite{openssl} e a biblioteca jose~\cite{jose} como referência para os testes de AES~\cite{fips197} e HMAC-SHA256~\cite{rfc2104,fips180} e do formato JWE~\cite{rfc7516}.
 
-No servidor foram usados o NestJS 11.2.12~\cite{nestjs} com TypeScript, o SDK oficial do x402 (\texttt{@x402/core} e \texttt{@x402/evm} 2.32.0)~\cite{coinbasex402} e a viem 2.58.6~\cite{viem} para falar com a rede. O contrato do token foi escrito em Solidity com a biblioteca OpenZeppelin Contracts 5.6.1~\cite{openzeppelin} e compilado com o solc 0.8.39.
+No servidor foram usados o NestJS 11.2.12 com TypeScript, o SDK oficial do x402 (\texttt{@x402/core} e \texttt{@x402/evm} 2.32.0)~\cite{coinbasex402} e a viem 2.58.6~\cite{viem} para falar com a rede. O contrato do token foi escrito em Solidity com a biblioteca OpenZeppelin Contracts 5.6.1~\cite{openzeppelin} e compilado com o solc 0.8.39.
 
 \input{tabelas/ambiente}
 
 \subsubsection{Smartwatch}
 
-O relógio usado foi um Amazfit Bip 6~\cite{amazfitbip6}, lançado em 2025 como um modelo de entrada da marca. O fabricante não divulga o processador nem a quantidade de memória RAM do aparelho. Páginas de varejistas citam 512 MB de RAM e 4 GB de armazenamento~\cite{newmobile}, mas esses valores não são confirmados pela Amazfit e não foi encontrada nenhuma desmontagem (teardown) do modelo. A única conexão do relógio é o Bluetooth 5.2 (BLE): ele não tem Wi-Fi nem rede celular, então toda comunicação com a internet depende do celular.
+O relógio usado foi um Amazfit Bip 6~\cite{amazfitbip6}, lançado em 2025 como um modelo de entrada da marca. O fabricante não divulga o processador nem a quantidade de memória RAM do aparelho. Páginas de varejistas citam 512 MB de RAM e 4 GB de armazenamento~\cite{newmobile}, mas esses valores não indicam fonte, não são confirmados pela Amazfit e não foi encontrada nenhuma desmontagem (teardown) do modelo. A única conexão do relógio é o Bluetooth 5.2 (BLE): ele não tem Wi-Fi nem rede celular, então toda comunicação com a internet depende do celular.
 
-Durante os testes o relógio estava com o Zepp OS 5, firmware 4.6.0.3 e API\_LEVEL 4.2. Os apps foram compilados com o Zeus CLI 1.10.1 (zpm 3.5.0)~\cite{zeus}, que gera bytecode com o qjsc do QuickJS~\cite{quickjs} na versão de 2020-07-05, compilado sem suporte a bignum. Por isso, literais como \texttt{1n} falham na compilação e no aparelho \texttt{typeof BigInt} retorna \texttt{undefined}. Também não existem \texttt{TextEncoder}, \texttt{atob}/\texttt{btoa}, \texttt{eval} e \texttt{getRandomValues}, enquanto \texttt{Promise}, \texttt{setTimeout}, \texttt{Uint8Array}, \texttt{DataView} e \texttt{Math.imul} existem, mesmo com a documentação do Zepp OS~\cite{zeppdocs} dizendo o contrário sobre \texttt{Promise} e timers. A API nativa de criptografia (\texttt{@zos/crypto}) devolveu \texttt{undefined} para hash, HMAC e AES e, em um dos casos, reiniciou o relógio, então toda a criptografia foi feita em JS puro e a API nativa só foi usada como fonte de aleatoriedade, a cerca de 301 ms para cada 16 bytes.
-
-\input{tabelas/runtime}
-\input{tabelas/zos-crypto}
-
-Como o fabricante não publica os dados de processamento e memória, a capacidade do relógio foi medida nos próprios testes, comparando os mesmos códigos no relógio e no QuickJS rodando em um computador de mesa. Em operações de 32 bits, como AES e SHA-256, o relógio foi cerca de 185 vezes mais lento. Na aritmética de 256 bits do bn.js~\cite{bnjs} essa diferença ficou entre 400 e 700 vezes: o hash EIP-712 levou de 0,17 s a 0,19 s, a montagem da curva secp256k1 levou 13,6 s e a assinatura ECDSA cerca de 21 s. Em memória, o pico do fluxo medido no QuickJS foi o carregamento das bibliotecas, de cerca de 335 KB, com mais cerca de 60 KB durante a assinatura, e o fluxo completo rodou no relógio sem falta de memória. O sistema também não interrompeu blocos de cálculo síncronos de até 21,6 s, mas durante esse tempo o app não devolve o controle ao sistema, a tela apaga e os botões não respondem.
-
-\input{tabelas/fase2-tempos}
+Durante os testes o relógio estava com o Zepp OS 5, firmware 4.6.0.3 e API\_LEVEL 4.2. Os apps foram compilados com o Zeus CLI 1.10.1 (zpm 3.5.0)~\cite{zeus}, que gera bytecode com o qjsc do QuickJS~\cite{quickjs} na versão de 2020-07-05. Como a documentação do Zepp OS~\cite{zeppdocs} não descreve com precisão o que esse runtime oferece, os recursos disponíveis e a capacidade de processamento do relógio foram levantados no próprio aparelho (seção~\ref{sec:experimentos}).
 
 \subsubsection{Smartphone}
 
-O smartphone usado foi um iPhone 16e~\cite{iphone16e}, com chip A18 (CPU de 6 núcleos, sendo 2 de desempenho e 4 de eficiência), 8 GB de RAM, Wi-Fi 6 (802.11ax) e Bluetooth 5.3. O aparelho estava com iOS 26.6.1 e o aplicativo Zepp 10.10.5 em modo desenvolvedor, que executa o Side Service do mini app (runtime 4.3.0). O Side Service é o código em JS que roda dentro do app Zepp, recebe as mensagens do relógio por Bluetooth e faz as requisições HTTPS para o servidor. Pelo app Zepp também roda o Settings App, a tela de configurações do mini app no celular, usada para informar a URL do servidor.
+O smartphone usado foi um iPhone 16e, com chip A18 (CPU de 6 núcleos, sendo 2 de desempenho e 4 de eficiência), 8 GB de RAM, Wi-Fi 6 (802.11ax) e Bluetooth 5.3. O aparelho estava com iOS 26.6.1 e o aplicativo Zepp 10.10.5 em modo desenvolvedor, que executa o Side Service do mini app (runtime 4.3.0). O Side Service é o código em JS que roda dentro do app Zepp, recebe as mensagens do relógio por Bluetooth e faz as requisições HTTPS para o servidor. Pelo app Zepp também roda o Settings App, a tela de configurações do mini app no celular, usada para informar a URL do servidor.
 
 \subsubsection{Servidor}
 
-O servidor de cobrança foi publicado como uma função serverless em Node.js 22 na Vercel~\cite{vercel}, no plano mais simples (Hobby), com a função na região iad1 (Washington, D.C., EUA) e a borda mais próxima do celular em gru1 (São Paulo). Na terceira fase ele foi reescrito em NestJS~\cite{nestjs} e passou a seguir o x402 versão 2~\cite{x402site}, com os headers \texttt{PAYMENT-REQUIRED}, \texttt{PAYMENT-SIGNATURE} e \texttt{PAYMENT-RESPONSE}. As rotas são:
-
-\begin{itemize}
-  \item \texttt{POST /invoice}: cria a cobrança e exige a chave do lojista. O id da cobrança é um hash dos dados dela e é usado como nonce da autorização EIP-3009~\cite{eip3009}.
-  \item \texttt{GET /invoice}: lista as cobranças pendentes de uma carteira; é a rota que o relógio consulta.
-  \item \texttt{POST} \nolinkurl{/invoice/:id/payment}: sem assinatura, responde 402 com os requisitos de pagamento. Com a assinatura no header, confere se valor, destinatário, nonce e validade batem com a cobrança, verifica a assinatura com a viem~\cite{viem} e o \texttt{s} baixo~\cite{eip2} e passa o pagamento para o facilitator.
-  \item \texttt{POST /validate}: rota da segunda fase, que só confere a assinatura, sem enviar nada para a rede.
-\end{itemize}
-
-O facilitator roda dentro do próprio servidor, com o esquema \texttt{exact} do SDK oficial do x402~\cite{coinbasex402}. Ele simula a transferência no contrato, envia a transação \texttt{transfer\-With\-Authorization} e espera a confirmação, pagando o gás com uma carteira própria. Durante os testes as cobranças ficaram guardadas em memória. O mesmo servidor também roda localmente com Node.js 24~\cite{nodejs} para os testes automatizados.
+O servidor de cobrança foi publicado como uma função serverless em Node.js 22 na Vercel, no plano mais simples (Hobby), com a função na região iad1 (Washington, D.C., EUA) e a borda mais próxima do celular em gru1 (São Paulo). Ele foi escrito em NestJS e segue o x402 versão 2~\cite{coinbasex402}, com os headers \texttt{PAYMENT-REQUIRED}, \texttt{PAYMENT-SIGNATURE} e \texttt{PAYMENT-RESPONSE}. Durante os testes as cobranças ficaram guardadas em memória. O mesmo servidor também roda localmente com Node.js 24 para os testes automatizados.
 
 \subsubsection{Conexão e comunicação}\label{sec:conexao}
 
-A comunicação acontece em dois trechos. Entre o relógio e o celular a conexão é por Bluetooth Low Energy (BLE 5.2 no relógio e 5.3 no celular), usando a biblioteca ZML~\cite{zml}, que troca mensagens em formato JSON sobre o protocolo binário de mensagens do Zepp OS. Cada frame carrega até 3.584 bytes de dados úteis e mensagens maiores são fragmentadas automaticamente (uma mensagem de 4.806 bytes foi entregue íntegra em 2 frames), com timeout padrão de 60 segundos por requisição.
+A comunicação acontece em dois trechos. Entre o relógio e o celular a conexão é por Bluetooth Low Energy (BLE 5.2 no relógio e 5.3 no celular), usando a biblioteca ZML~\cite{zml}, que troca mensagens em formato JSON sobre o protocolo binário de mensagens do Zepp OS, fragmenta automaticamente as mensagens maiores que um frame e usa timeout padrão de 60 segundos por requisição. Entre o celular e o servidor a conexão é por HTTPS, com o iPhone conectado a uma rede Wi-Fi 6 doméstica.
 
-Entre o celular e o servidor a conexão é por HTTPS, com o iPhone conectado a uma rede Wi-Fi 6 doméstica. A latência medida entre o Side Service e o servidor ficou entre 189 ms e 1.238 ms nos testes da primeira fase, sendo a primeira requisição de cada sessão a mais lenta, e o envio da assinatura ao \texttt{/validate} levou 622 ms no total, dos quais 262 ms foram do trecho HTTPS.
-
-\input{tabelas/fase1-medidas}
-
-Na segunda fase a rede usada como referência foi a Base Sepolia~\cite{base} (chainId 84532), com o contrato do USDC~\cite{usdc} na versão 2 como domínio EIP-712, e nenhuma transação foi enviada. Na terceira fase os pagamentos foram liquidados na Ethereum Sepolia~\cite{sepolia} (chainId 11155111), rede de testes da Ethereum, com um token próprio chamado USDT (United States Dollar Testa): um ERC-20 de 6 casas decimais com o EIP-3009~\cite{eip3009}, baseado no OpenZeppelin Contracts~\cite{openzeppelin}. O domínio EIP-712 desse token (nome, versão, chainId e endereço do contrato) é fixo no app do relógio. A carteira do relógio recebeu 10.000 USDT de teste e não precisa de ETH, porque o gás é pago pelo facilitator.
-
-O celular é tratado como um canal não confiável: em modo desenvolvedor o app Zepp registra em log todo payload BLE recebido do relógio e todo corpo HTTP enviado ao servidor. Por isso a integridade do pagamento depende só da assinatura feita no relógio e da conferência dos dados na tela dele.
+Os pagamentos foram liquidados na Ethereum Sepolia~\cite{sepolia} (chainId 11155111), rede de testes da Ethereum, com um token próprio chamado USDT (United States Dollar Testa), descrito na seção~\ref{sec:contrato}.
 
 \subsection{Métodos}
 
-O sistema tem duas pontas e um intermediário. Em uma ponta está o relógio, que mostra o resumo da cobrança, coleta a aprovação do usuário e assina a autorização com a chave privada. Na outra está o servidor de cobrança, com um middleware x402 que confere a assinatura e liquida o pagamento. No meio está o celular com o app Zepp, que leva as mensagens do relógio por Bluetooth até o servidor por HTTPS e não é tratado como confiável.
+\subsubsection{Visão geral da arquitetura}\label{sec:arquitetura}
 
-O estudo foi dividido em três fases. Na primeira foram testados os limites do relógio: o que existe no runtime JS, a API nativa de criptografia e o envio de uma mensagem cifrada (AES e JWE) até o servidor. Na segunda foi feita a assinatura EIP-712~\cite{eip712} no relógio, conferida pelo servidor na rota \texttt{/validate}, sem enviar nada para a rede. Na terceira o fluxo virou um pagamento x402~\cite{x402site} completo, liquidado em uma rede de testes. Em todas as fases o código do relógio foi testado antes no Node.js~\cite{nodejs} contra bibliotecas de referência, porque o simulador do Zepp OS não executa a criptografia nativa nem o Side Service.
+O sistema tem quatro partes (Figura~\ref{fig:arquitetura}). O relógio confere a cobrança, mostra o resumo ao usuário, coleta a aprovação e assina a autorização. O celular, com o app Zepp, leva as mensagens do relógio por Bluetooth até o servidor por HTTPS. O servidor de cobrança cria as cobranças, confere os pagamentos e, por meio do facilitator, liquida cada pagamento na rede. A rede é a Ethereum Sepolia, onde está o contrato do token. A Figura~\ref{fig:sequencia} mostra a ordem das mensagens em um pagamento.
 
-Na terceira fase o token deixou de ser o USDC na Base Sepolia e passou a ser um token de teste próprio na Ethereum Sepolia (seção~\ref{sec:conexao}). Com isso o projeto controla o saldo e não depende do facilitator público do x402, que não atende essa rede. O próprio servidor faz o papel de facilitator, verificando a autorização e enviando a transação com o gás pago por ele. Assim o relógio só assina e não precisa ter ETH.
+\input{figuras/arquitetura-figura}
 
-O experimento seguiu estes passos:
+O celular é tratado como um canal não confiável porque, em modo desenvolvedor, o app Zepp registra em log todo payload BLE recebido do relógio e todo corpo HTTP enviado ao servidor, e porque um celular comprometido poderia alterar as mensagens que passam por ele. Para que isso não afete o pagamento, o sistema se apoia em quatro mecanismos:
+
+\begin{enumerate}
+  \item \textbf{Domínio fixo no relógio:} o domínio EIP-712 (nome e versão do token, chainId e endereço do contrato), a rede e o esquema do x402 estão fixos no app do relógio. Uma cobrança com qualquer um desses dados diferente é recusada, e a assinatura nunca usa dados de domínio vindos do celular.
+  \item \textbf{Conferência e aprovação na tela do relógio:} o valor e o destinatário mostrados ao usuário saem dos mesmos campos que entram na assinatura, e o relógio aplica uma política de gasto antes de mostrar a cobrança. Um valor ou um destinatário alterado pelo celular aparece na tela ou é recusado.
+  \item \textbf{Assinatura sobre todos os campos:} a autorização assinada cobre o pagador, o destinatário, o valor, a janela de validade e o nonce. Qualquer mudança feita depois da assinatura a invalida, e o contrato recusa a transferência.
+  \item \textbf{Nonce igual ao id da cobrança:} o servidor amarra o pagamento à cobrança, e o contrato não aceita o mesmo nonce duas vezes. Uma assinatura repetida pelo celular não paga duas vezes.
+\end{enumerate}
+
+Com isso, o celular só transporta as mensagens: um celular malicioso pode, no máximo, deixar de entregá-las, o que nega o serviço, mas não consegue desviar o pagamento.
+
+Há uma exceção nesse modelo, assumida no protótipo: a chave privada da carteira de teste fica no celular e é entregue ao relógio só na hora de assinar. Isso permitiu testar a assinatura no aparelho antes de resolver a geração e a guarda da chave no próprio relógio. As consequências são discutidas na seção~\ref{sec:discussao}.
+
+O pagamento usa o USDT, um token de teste próprio na Ethereum Sepolia. Com isso o projeto controla o saldo e não depende do facilitator público do x402, que não atende essa rede. O próprio servidor faz o papel de facilitator, verificando a autorização e enviando a transação com o gás pago por ele. Assim o relógio só assina e não precisa ter ETH.
+
+\input{figuras/sequencia-figura}
+
+\subsubsection{App do relógio}\label{sec:app-relogio}
+
+O app do relógio tem três botões: ``Buscar cobranças'', ``Próxima'' e ``Pagar''. Ao buscar, o relógio pede ao celular o endereço da carteira e as cobranças pendentes desse endereço, até cinco por vez. Cada cobrança passa por uma conferência no relógio antes de aparecer na tela: o esquema tem de ser o \texttt{exact}, a rede e o contrato do token têm de ser os fixos no app, o nome e a versão do domínio EIP-712 têm de bater, e a cobrança tem de ser da própria carteira. O relógio também aplica uma política de gasto: recusa cobranças acima de 1 USDT e janelas de validade fora do intervalo de 60 a 600 segundos. As cobranças recusadas aparecem com o motivo.
+
+Na tela, o valor e o destinatário saem dos requisitos de pagamento, que são os mesmos campos que entram na assinatura. O destinatário aparece completo, porque um endereço abreviado facilita a troca por outro parecido, e as casas decimais do token vêm do app, e não do celular. A descrição do lojista aparece separada, como um texto informativo.
+
+Ao tocar em ``Pagar'', o relógio monta a autorização TransferWithAuthorization com \texttt{from} igual à própria carteira, \texttt{to} e \texttt{value} iguais aos da cobrança, \texttt{validAfter} igual a zero, \texttt{validBefore} igual ao horário atual mais a janela da cobrança e \texttt{nonce} igual ao id da cobrança. Em seguida calcula o hash EIP-712 (separador de domínio, hash da estrutura e o digest com o prefixo \texttt{0x1901}) e assina com ECDSA na curva secp256k1, com nonce determinístico do RFC 6979~\cite{rfc6979} e \texttt{s} baixo~\cite{eip2}. A assinatura final tem 65 bytes ($r$, $s$ e $v$, com $v = 27$ mais o bit de recuperação). Foram usadas bibliotecas conhecidas (elliptic, bn.js e js-sha3) em vez de uma implementação própria, para medir primeiro a viabilidade e o custo da assinatura no aparelho.
+
+A curva secp256k1 é montada uma vez por sessão do app, logo depois da busca das cobranças, e reaproveitada nas assinaturas seguintes. Ela só contém dados públicos (os parâmetros da curva e as tabelas de múltiplos do ponto gerador); a chave e o nonce de cada assinatura não são guardados. Entre uma etapa e outra da assinatura o app faz uma pausa de 50 ms para devolver o controle ao sistema, e durante o cálculo mantém a tela acesa, porque o cálculo síncrono impede o sistema de reacendê-la.
+
+No relógio, toda a criptografia roda em JS puro. Antes de cada chamada a uma API nativa e de cada etapa da assinatura, o app grava o nome da chamada ou da etapa em um arquivo (uma ``migalha''), porque algumas chamadas reiniciam o relógio sem que o \texttt{try/catch} as capture. Se o arquivo ainda existe quando o app abre de novo, a etapa que derrubou o relógio é mostrada na tela e a chamada responsável é bloqueada.
+
+\subsubsection{Side Service e Settings App}
+
+O Side Service, que roda no celular, só transporta mensagens. Ele consulta as cobranças pendentes da carteira no servidor (\texttt{GET /invoice}), reduz cada cobrança aos campos que o relógio usa, para encurtar a mensagem BLE, e entrega ao servidor o pagamento que o relógio montou e assinou, codificado em base64 no header \texttt{PAYMENT-SIGNATURE}. Na volta, lê o header \texttt{PAYMENT-RESPONSE} e repassa o resultado ao relógio.
+
+O celular também calcula o endereço da carteira a partir da chave, porque essa conta no relógio custa quase tanto quanto assinar (seção~\ref{sec:res-processamento}). Um endereço errado vindo do celular não desvia o pagamento: a assinatura continua sendo da chave usada no relógio, e o contrato recusa uma autorização cujo \texttt{from} não corresponde a quem assinou. O Settings App, a tela de configurações do mini app no celular, guarda a URL do servidor e, no protótipo, a chave de teste.
+
+\subsubsection{Servidor de cobrança}
+
+O servidor tem três rotas:
+
+\begin{itemize}
+  \item \texttt{POST /invoice}: cria a cobrança e exige a chave do lojista. O id da cobrança é o Keccak-256 dos dados dela (pagador, destinatário, token, valor, chainId e data de criação) com um valor aleatório, e é usado como nonce da autorização EIP-3009~\cite{eip3009}. Como o contrato não aceita o mesmo nonce duas vezes, cada cobrança só pode ser paga uma vez.
+  \item \texttt{GET /invoice}: lista as cobranças pendentes de uma carteira, com a hora do servidor, que o relógio usa para avisar quando o próprio relógio está fora da hora.
+  \item \texttt{POST} \nolinkurl{/invoice/:id/payment}: é o recurso protegido pelo x402. Sem o header \texttt{PAYMENT-SIGNATURE}, responde 402 com os requisitos de pagamento no header \texttt{PAYMENT-REQUIRED}.
+\end{itemize}
+
+Quando o pagamento chega, o servidor primeiro confere, sem chamar a rede, se o formato está certo e se o nonce, o pagador, o destinatário, o valor e a validade batem com a cobrança. Também verifica a assinatura com a viem~\cite{viem}, incluindo o \texttt{s} baixo. Se algo não bate, responde 402 com a lista das conferências que falharam. Se tudo bate, trava a cobrança para evitar duas liquidações ao mesmo tempo e passa o pagamento ao facilitator. Se a liquidação falha ou a resposta se perde, o servidor consulta o contrato para saber se o nonce já foi usado, ou seja, se a transferência aconteceu mesmo assim. No fim, responde 200 com o hash da transação no header \texttt{PAYMENT-RESPONSE}.
+
+\subsubsection{Facilitator}
+
+O facilitator roda dentro do próprio servidor e usa a lógica oficial do esquema \texttt{exact} para redes EVM do SDK do x402~\cite{coinbasex402}, a mesma do facilitator público, com uma carteira própria que paga o gás. Ele tem duas operações. Na verificação, confere a assinatura e simula a transferência no contrato. Na liquidação, envia a transação \texttt{transfer\-With\-Authorization} pela viem e espera o recibo, com limite de 40 segundos, para ficar abaixo do tempo máximo da função na Vercel. O facilitator não tem acesso aos fundos do pagador: o contrato só move o valor de \texttt{from} para \texttt{to} exatamente como o relógio assinou.
+
+\subsubsection{Contrato do token}\label{sec:contrato}
+
+O USDT é um ERC-20 de 6 casas decimais escrito em Solidity sobre o OpenZeppelin Contracts~\cite{openzeppelin}, com o EIP-3009~\cite{eip3009}. A função \texttt{transferWithAuthorization} confere se o horário atual está dentro da janela \texttt{validAfter}--\texttt{validBefore}, se o nonce ainda não foi usado por aquele pagador e se a assinatura é de \texttt{from}. Depois marca o nonce como usado, emite o evento \texttt{AuthorizationUsed} e faz a transferência. O domínio EIP-712 do token (nome, versão, chainId e endereço do contrato) é o mesmo que está fixo no app do relógio. Só o dono do contrato pode emitir tokens; a carteira do relógio recebeu 10.000 USDT de teste e não precisa de ETH, porque o gás é pago pelo facilitator.
+
+\subsubsection{Experimentos}\label{sec:experimentos}
+
+O experimento consiste em pagar uma cobrança x402 com uma assinatura feita no relógio, liquidada em USDT na Ethereum Sepolia. Como o fabricante não publica os dados de processamento e memória do relógio, o experimento também mediu no aparelho o tempo e os recursos de cada parte do fluxo, executada separadamente.
+
+Todo o código do relógio foi testado antes no Node.js, porque o simulador do Zepp OS não executa a criptografia nativa nem o Side Service. As assinaturas foram comparadas byte a byte com as da viem~\cite{viem}, e o AES, o SHA-256 e o HMAC-SHA256 com o OpenSSL~\cite{openssl} e a biblioteca jose~\cite{jose}, em casos aleatórios e com os vetores de teste oficiais. Depois o código foi compilado com o qjsc do Zeus CLI~\cite{zeus} e executado no aparelho.
+
+\paragraph{Medições de cada parte do fluxo.} Foram feitas três medições no relógio:
+
+\begin{itemize}
+  \item \textbf{Recursos do runtime e API nativa:} trechos de código com sintaxe ES2020 e com literais BigInt foram compilados com o qjsc. No aparelho, uma tela de sondagem registrou o \texttt{typeof} das APIs globais e os exports da API nativa de criptografia (\texttt{@zos/crypto}). Cada operação nativa (hash, HMAC, AES e geração de chave) foi chamada isoladamente, com \texttt{Uint8Array}, \texttt{ArrayBuffer} e \texttt{number[]}, protegida pela migalha. A geração de chaves do firmware foi avaliada como fonte de aleatoriedade: 128 chaves de 16 bytes, em duas execuções, foram enviadas ao servidor, que calculou repetições, o $\chi^2$ dos valores de byte e a proporção de bits 1.
+  \item \textbf{Processamento em 32 bits e transporte:} o relógio cifrou uma mensagem UTF-8 de 43 bytes no formato JWE compacto (\texttt{dir} + \texttt{A128CBC-HS256})~\cite{rfc7516}, com AES-128-CBC, SHA-256 e HMAC-SHA256 implementados em JS puro só com inteiros de 32 bits e o vetor de inicialização vindo da geração de chaves do firmware. A mensagem foi enviada pelo celular ao servidor, que a decifrou. O relógio registrou os tempos de cifra e de geração do vetor de inicialização, e o Side Service o tempo da requisição ao servidor.
+  \item \textbf{Assinatura:} o relógio assinou uma autorização TransferWithAuthorization e enviou a assinatura ao servidor, que a conferiu com a viem sem liquidar o pagamento. O relógio mediu o tempo de cada etapa (hash EIP-712, montagem da curva, assinatura, derivação do endereço e envio). Foram duas amostras: na primeira o relógio montou a curva na hora de assinar e também derivou o endereço; na segunda a curva já estava montada e o endereço veio do celular.
+\end{itemize}
+
+No processamento em 32 bits e na assinatura, os mesmos códigos rodaram no QuickJS em um computador de mesa para comparar a velocidade. A memória não foi medida no aparelho: o pico do fluxo foi medido no QuickJS compilado para WebAssembly~\cite{quickjsemscripten}, e no relógio foi conferido se o fluxo completo terminava sem falta de memória.
+
+\paragraph{Pagamento x402.} O experimento seguiu estes passos, numerados como na Figura~\ref{fig:arquitetura}:
 
 \begin{enumerate}
   \item O lojista cria a cobrança no servidor (\texttt{POST /invoice}, protegido por chave) com pagador, destinatário, valor e descrição. O id da cobrança é usado como nonce da autorização, então cada cobrança só pode ser paga uma vez.
@@ -113,34 +279,106 @@ O experimento seguiu estes passos:
 
 O relógio mede o tempo de cada etapa e mostra na tela, junto com a assinatura e o resultado. Depois a transação foi conferida na rede.
 
-\input{tabelas/decisoes}
-
 % ---------------------------------------------------------------------------
-\section{Resultados}
+\section{Resultados}\label{sec:resultados}
 
-O teste no aparelho foi feito em 4 de dezembro de 2026, às 23h07 (horário de Brasília), com uma cobrança de 0,01 USDT (10.000 unidades), validade de 1 hora e descrição ``Café de teste''. O relógio encontrou a cobrança em 1.006 ms e mostrou todos os campos na tela (Figura~\ref{fig:fase3}a).
+Os resultados estão divididos em duas partes. A primeira reúne os tempos, o consumo de memória e o uso dos recursos do relógio em cada parte do fluxo e mostra as limitações do aparelho: o que o runtime oferece, quanto custa cada parte do cálculo e quanto tempo leva a comunicação. A segunda apresenta a busca da cobrança, a assinatura e a execução da transação a partir do relógio, no pagamento x402.
 
-A curva secp256k1 foi montada uma vez, ao abrir a cobrança, em 13,6 s, e reaproveitada no pagamento. Do toque em ``Pagar'' até o resultado foram 35,1 s: 21,2 s de assinatura no relógio e 13,9 s de envio do pagamento (Tabela~\ref{tab:fase3-tempos}). Desses 13,9 s, 12,9 s foram da requisição HTTP entre o celular e o servidor, que inclui a verificação, o envio da transação e a espera pela confirmação na rede. A autorização terminou com 85 s de sobra na janela de 120 s.
+\subsection{Tempo, consumo e execução de recursos}\label{sec:res-recursos}
 
-\input{tabelas/fase3-tempos}
+\subsubsection{Recursos do runtime e API nativa}
 
-Os tempos de hash, curva e assinatura ficaram iguais aos da segunda fase (Tabela~\ref{tab:fase2-tempos}), ou seja, o x402 não aumentou o custo no relógio. O tempo novo é o da liquidação na rede, que fica no servidor.
+O qjsc do Zeus CLI foi compilado sem suporte a bignum: literais como \texttt{1n} falham na compilação e, no aparelho, \texttt{typeof BigInt} retorna \texttt{undefined}. Também não existem \texttt{TextEncoder}, \texttt{atob}/\texttt{btoa}, \texttt{eval} e \texttt{getRandomValues}, enquanto \texttt{Promise}, \texttt{setTimeout}, \texttt{Uint8Array}, \texttt{DataView} e \texttt{Math.imul} existem, mesmo com a documentação do Zepp OS~\cite{zeppdocs} dizendo o contrário sobre \texttt{Promise} e timers. A sintaxe do ES2020, como \texttt{?.}, \texttt{??} e \texttt{async}, compila normalmente, embora a documentação fale em ES6.
 
-O relógio mostrou ``PAGA \checkmark'' com o hash da transação (Figura~\ref{fig:fase3}b) e os tempos por etapa (Figura~\ref{fig:fase3}c). Na rede, a transação \texttt{0x6b8b9546\ldots805973} foi confirmada com sucesso no bloco 12.273.196 da Ethereum Sepolia. Ela foi enviada pela carteira do facilitator e gerou dois eventos do contrato: \texttt{AuthorizationUsed}, com o nonce igual ao id da cobrança, e \texttt{Transfer} de 10.000 unidades do pagador para o destinatário. O gás (165.366 unidades) foi pago pelo facilitator, e o pagador não gastou ETH. Nos logs do servidor a cobrança aparece criada às 02:07:48 UTC e paga às 02:10:14 UTC.
+A API nativa de criptografia devolveu \texttt{undefined} para hash, HMAC e AES e, com \texttt{number[]}, reiniciou o relógio; a migalha sobreviveu ao reinício e identificou a chamada responsável. A geração de chaves ignorou uma chave fornecida e devolveu sempre uma chave aleatória nova, e foi a única operação nativa que funcionou. O ECDSA nativo não foi testado: segundo a documentação, ele só aceita resumos MD5 e HMAC-MD5, incompatíveis com o Keccak-256 do EIP-712. Por isso toda a criptografia foi feita em JS puro, e a API nativa só foi usada como fonte de aleatoriedade, a cerca de 301 ms para cada 16 bytes. Nas 128 chaves geradas não houve repetição, o $\chi^2$ dos valores de byte foi 270,3 (255 graus de liberdade) e a proporção de bits 1 foi 0,5045. A amostra não mostra nenhuma anomalia grosseira, mas é pequena e não prova qualidade criptográfica.
 
-\begin{figure}[htbp]
+\subsubsection{Processamento e memória}\label{sec:res-processamento}
+
+No Node.js, as assinaturas geradas pelo código do relógio foram idênticas byte a byte às da viem em todos os casos testados, e o AES, o SHA-256 e o HMAC-SHA256 em JS puro bateram com o OpenSSL e com o jose.
+
+Em operações de 32 bits o relógio foi cerca de 185 vezes mais lento que o QuickJS em um computador de mesa: cifrar o JWE de 43 bytes levou 143 ms e gerar o vetor de inicialização, 349 ms (Tabela~\ref{tab:transporte-medidas}). O servidor decifrou a mensagem gerada no relógio, e o mesmo token foi aceito pela biblioteca jose.
+
+Na aritmética de 256 bits do bn.js~\cite{bnjs} a diferença ficou entre 400 e 700 vezes (Tabela~\ref{tab:assinatura-tempos}): o hash EIP-712 levou de 0,17 s a 0,19 s, a montagem da curva secp256k1 levou 13,6 s e a assinatura ECDSA cerca de 21 s. A derivação do endereço levou 19,6 s e, por isso, passou a ser feita no celular. Entre as duas amostras a variação das etapas de cálculo ficou abaixo de 4\%. O servidor aceitou a assinatura feita no relógio nas duas amostras.
+
+\input{tabelas/assinatura-tempos}
+
+Em memória, o pico do fluxo medido no QuickJS foi o carregamento das bibliotecas, de cerca de 335 KB, com mais cerca de 60 KB durante a assinatura, e o fluxo completo rodou no relógio sem falta de memória. O sistema também não interrompeu blocos de cálculo síncronos de até 21,6 s, mas durante esse tempo o app não devolve o controle ao sistema, a tela apaga e os botões não respondem.
+
+\subsubsection{Comunicação}
+
+Cada frame da ZML carrega até 3.584 bytes de dados úteis, e uma mensagem de 4.806 bytes foi entregue íntegra em 2 frames. A latência medida entre o Side Service e o servidor ficou entre 189 ms e 1.238 ms, sendo a primeira requisição de cada sessão a mais lenta. O envio da assinatura ao servidor e o retorno da conferência levaram 622 ms no total, dos quais 262 ms foram do trecho HTTPS. Do momento em que o relógio criou a mensagem cifrada até a chegada no celular passaram cerca de 1,5 s (Tabela~\ref{tab:transporte-medidas}).
+
+\input{tabelas/transporte-medidas}
+
+\begin{figure*}[!t]
   \centering
-  \includegraphics[width=0.32\linewidth]{figuras/fase3-1-cobranca.jpeg}\hfill
-  \includegraphics[width=0.32\linewidth]{figuras/fase3-2-paga.jpeg}\hfill
-  \includegraphics[width=0.32\linewidth]{figuras/fase3-3-tempos.jpeg}
-  \caption{Tela do relógio no teste de 4 dez. 2026: (a) cobrança; (b) pagamento liquidado, com o hash da transação; (c) tempos por etapa.}
-  \label{fig:fase3}
-\end{figure}
+  \includegraphics[width=0.32\linewidth]{figuras/pagamento-1-cobranca.jpeg}\hfill
+  \includegraphics[width=0.32\linewidth]{figuras/pagamento-2-paga.jpeg}\hfill
+  \includegraphics[width=0.32\linewidth]{figuras/pagamento-3-tempos.jpeg}
+  \caption{Tela do relógio no pagamento x402: (a) cobrança; (b) pagamento liquidado, com o hash da transação; (c) tempos por etapa.}
+  \label{fig:pagamento}
+\end{figure*}
+
+\subsection{Busca, assinatura e execução da transação}\label{sec:res-pagamento}
+
+O teste no aparelho foi feito em 4 de dezembro de 2026, às 23h07 (horário de Brasília), com uma cobrança de 0,01 USDT (10.000 unidades), validade de 1 hora e descrição ``Café de teste''. A Tabela~\ref{tab:pagamento-tempos} mostra o tempo de cada etapa.
+
+\input{tabelas/pagamento-tempos}
+
+\subsubsection{Busca da cobrança}
+
+O relógio encontrou a cobrança em 1.006 ms, contando o pedido do endereço da carteira e a consulta ao servidor pelo celular, e mostrou todos os campos na tela (Figura~\ref{fig:pagamento}a). Em seguida montou a curva secp256k1, uma vez, em 13,6 s, antes do toque em ``Pagar''; a curva foi reaproveitada no pagamento.
+
+\subsubsection{Assinatura}
+
+Do toque em ``Pagar'' até a assinatura pronta foram 21,2 s: 0,62 s para receber a chave, 0,17 s para o hash EIP-712 e 20,3 s para a assinatura ECDSA. Os tempos de hash, curva e assinatura ficaram iguais aos da assinatura medida separadamente (Tabela~\ref{tab:assinatura-tempos}), ou seja, o x402 não aumentou o custo no relógio.
+
+\subsubsection{Execução da transação}
+
+O envio do pagamento e o retorno do resultado levaram 13,9 s. Desses, 12,9 s foram da requisição HTTP entre o celular e o servidor, que inclui a verificação, o envio da transação e a espera pela confirmação na rede. Do toque em ``Pagar'' até o resultado foram 35,1 s, e a autorização terminou com 85 s de sobra na janela de 120 s. Em relação à assinatura sozinha, o tempo a mais é o da liquidação na rede, que fica no servidor.
+
+O relógio mostrou ``PAGA \checkmark'' com o hash da transação (Figura~\ref{fig:pagamento}b) e os tempos por etapa (Figura~\ref{fig:pagamento}c). Na rede, a transação \texttt{0x6b8b9546\ldots805973} foi confirmada com sucesso no bloco 12.273.196 da Ethereum Sepolia. Ela foi enviada pela carteira do facilitator e gerou dois eventos do contrato: \texttt{AuthorizationUsed}, com o nonce igual ao id da cobrança, e \texttt{Transfer} de 10.000 unidades do pagador para o destinatário. O gás (165.366 unidades) foi pago pelo facilitator, e o pagador não gastou ETH. Nos logs do servidor a cobrança aparece criada às 02:07:48 UTC e paga às 02:10:14 UTC.
 
 Uma limitação do teste é que o servidor ainda guardava as cobranças em memória, que não é compartilhada entre as instâncias da Vercel. O fluxo funcionou, mas uma cobrança pode sumir se as requisições caírem em instâncias diferentes.
 
 % ---------------------------------------------------------------------------
-\bibliographystyle{unsrt}
+\section{Discussão}\label{sec:discussao}
+
+\subsection{Viabilidade e custo no relógio}
+
+Os resultados mostram que um relógio de entrada, com processador e memória limitados, um runtime JS sem BigInt e quase nenhuma criptografia nativa, consegue assinar uma autorização EIP-712 válida e pagar uma cobrança x402 liquidada na rede. O custo, porém, é alto. A aritmética de 256 bits foi de 400 a 700 vezes mais lenta que o mesmo código em um computador de mesa, enquanto as operações de 32 bits foram cerca de 185 vezes mais lentas. Essa diferença sugere que, além da CPU, pesa a forma como os números grandes são representados em blocos de 26 bits e manipulados pelo interpretador.
+
+Do ponto de vista do usuário, os 35,1 s entre o toque em ``Pagar'' e o resultado são longos para um pagamento presencial, e a tela fica parada durante a assinatura. A janela de 120 s da autorização foi suficiente, com 85 s de sobra, mas uma janela menor que cerca de 60 s correria o risco de vencer antes da liquidação; por isso a política do relógio não aceita janelas menores que esse valor.
+
+\subsection{Modelo de ameaças}
+
+\paragraph{Celular comprometido} Pelos quatro mecanismos da seção~\ref{sec:arquitetura}, um celular comprometido não consegue mudar o valor nem o destinatário de um pagamento, nem usar a mesma assinatura duas vezes. Ele pode deixar de entregar as mensagens, o que nega o serviço, ou mandar um endereço errado da carteira, o que faz o contrato recusar a autorização.
+
+\paragraph{Exceção do protótipo} No protótipo, a chave privada fica no celular e é entregue ao relógio na hora de assinar. Enquanto for assim, quem controla o celular pode assinar sozinho qualquer autorização, e a proteção descrita acima não vale por completo. Além disso, em modo desenvolvedor o app Zepp registra no log as configurações do mini app em texto claro, o que inclui a chave de teste. Essa concessão só é aceitável com uma carteira de teste, sem valor real.
+
+\paragraph{Servidor malicioso} O servidor não consegue alterar uma autorização já assinada. Ele pode criar cobranças indevidas, mas o usuário vê o valor e o destinatário antes de aprovar, e a política do relógio limita o valor de cada cobrança. Como o nonce é o id da cobrança e o contrato não aceita o mesmo nonce duas vezes, uma assinatura não pode ser usada para pagar duas vezes.
+
+\paragraph{Bibliotecas} A versão 6.6.1 do elliptic, a mais recente publicada, aparece como afetada pela vulnerabilidade CVE-2025-14505~\cite{cve202514505}, ainda sem correção no projeto original: em certos casos o nonce do RFC 6979 é truncado de forma errada, e uma assinatura com essa falha, junto com uma assinatura correta, pode revelar a chave. Pela análise do código, isso não acontece na secp256k1, porque a ordem da curva tem exatamente 256 bits e o nonce gerado nunca precisa ser deslocado. Para confirmar, 20.000 pares aleatórios de chave e hash foram assinados com o elliptic e com a noble~\cite{noble}, e todas as assinaturas foram idênticas. Mesmo assim, uma versão para uso real deveria trocar de biblioteca ou ter uma implementação própria, testada contra vetores conhecidos.
+
+\paragraph{Chave no relógio} Para tirar a chave do celular, ela precisa ser gerada e guardada no relógio. A única fonte de aleatoriedade encontrada foi a geração de chaves do firmware, que não teve nenhuma anomalia grosseira na amostra, mas não tem qualidade criptográfica comprovada. O relógio também não tem um elemento seguro documentado, e a função nativa \texttt{encryptKey}, que poderia proteger a chave com um segredo do hardware, não foi testada. Ataques de canal lateral, como os de tempo e de consumo de energia, também não foram avaliados.
+
+\subsection{Otimizações possíveis}
+
+A montagem da curva custa 13,6 s porque a biblioteca converte as tabelas pré-calculadas do ponto gerador de texto hexadecimal para números do bn.js. Guardar essas tabelas já convertidas, ou em formato binário, deve reduzir esse custo. A assinatura pode ficar mais rápida com uma implementação própria, específica para a secp256k1, que use multiplicação por janelas e o endomorfismo da curva~\cite{gallant2001}. Essas otimizações não foram implementadas neste trabalho.
+
+\subsection{Ameaças à validade}
+
+Os tempos do pagamento vêm de uma única execução, e as medições de cada parte vêm de duas amostras da assinatura e de uma do envio cifrado, todas em um único aparelho e com um único firmware. A variação entre as duas amostras da assinatura ficou abaixo de 4\%, mas não há amostras suficientes para média, mediana e desvio. A memória foi medida no QuickJS de um computador de mesa e não no aparelho, e o consumo de energia não foi medido. A rede entre o celular e o servidor foi uma rede Wi-Fi doméstica, e as cobranças ficaram em memória no servidor.
+
+% ---------------------------------------------------------------------------
+\section{Conclusão}\label{sec:conclusao}
+
+Este trabalho mostrou que é possível assinar e pagar uma cobrança x402 a partir de um smartwatch de entrada com Zepp OS, mesmo com processador e memória limitados, sem BigInt e quase sem funções nativas de criptografia. O relógio conferiu a cobrança, mostrou o valor e o destinatário, assinou uma autorização EIP-3009 estruturada em EIP-712 em JS puro e enviou o pagamento por um celular tratado como não confiável. O servidor, com um facilitator próprio, liquidou a transferência de USDT na Ethereum Sepolia, e o pagamento levou 35,1 s do toque ao resultado. As medições de cada parte do fluxo mostraram as limitações do aparelho: a assinatura ECDSA levou cerca de 21 s, a montagem da curva 13,6 s, e o runtime difere da documentação em recursos básicos.
+
+Como trabalhos futuros ficam: gerar e guardar a chave no próprio relógio, avaliando a fonte de aleatoriedade e a função \texttt{encryptKey}; repetir as medições com mais amostras e medir memória e energia no aparelho; implementar uma assinatura própria e otimizada para a secp256k1; guardar as cobranças em um banco compartilhado entre as instâncias do servidor; e testar o mesmo fluxo em outros relógios. O código do relógio, do celular, do servidor e do contrato é aberto, para servir de ponto de partida a outras carteiras em dispositivos com poucos recursos.
+
+% ---------------------------------------------------------------------------
+\bibliographystyle{IEEEtran}
 \bibliography{referencias}
 
 \end{document}

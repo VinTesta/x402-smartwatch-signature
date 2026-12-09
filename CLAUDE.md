@@ -22,7 +22,7 @@ evidências brutas e snapshots do código dos repositórios anteriores.
 
 | Pasta | Conteúdo |
 |---|---|
-| `article/` | O artigo, versionado (Markdown, em português) |
+| `article/` | O artigo, versionado (LaTeX em `article/overleaf/main.tex`, em português) |
 | `invoice-server/` | Servidor de cobrança HTTP com middleware x402 |
 | `zepp-app/` | Mini app Zepp OS: Device App (relógio), Side Service e Settings App (celular) |
 | `docs/` | Documentação pública de apoio (ex.: `fase-1-resultados-e-limitacoes.md`) |

@@ -1,0 +1,11 @@
+# artefatos de compilação do LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.toc
+*.synctex.gz
+*.synctex(busy)
+main.pdf

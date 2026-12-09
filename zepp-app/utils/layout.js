@@ -28,10 +28,10 @@ export const TITLE = {
   text_size: px(30),
   align_h: hmUI.align.CENTER_H,
   align_v: hmUI.align.CENTER_V,
-  text: 'Cobrança x402',
+  text: 'Cobranças x402',
 }
 
-export const BUTTON_COUNT = 2
+export const BUTTON_COUNT = 3
 const BTN_Y0 = px(66)
 const BTN_H = px(58)
 const BTN_GAP = px(12)
@@ -63,7 +63,7 @@ export const STATUS = {
   align_h: hmUI.align.CENTER_H,
   align_v: hmUI.align.CENTER_V,
   text_style: hmUI.text_style.WRAP,
-  text: 'Toque em "Buscar cobrança".',
+  text: 'Toque em "Buscar cobranças".',
 }
 
 // Corpo da transação. Área alta: a página rola quando o conteúdo passa da tela.
