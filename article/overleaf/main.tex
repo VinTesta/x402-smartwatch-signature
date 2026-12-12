@@ -1,4 +1,4 @@
-% Artigo: assinatura x402 em um smartwatch Amazfit Bip 6 (Zepp OS).
+% Artigo: assinatura de pagamentos x402 em um smartwatch com Zepp OS.
 % Fonte única do artigo (o rascunho em Markdown foi removido em 2026-12-07).
 % Formato IEEE (classe IEEEtran, modelo de conferência, duas colunas).
 % Compilar com pdfLaTeX + BibTeX (padrão do Overleaf).
@@ -6,7 +6,7 @@
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[brazil]{babel}
+\usepackage[english,brazil]{babel} % português é o idioma principal; inglês só no abstract
 \usepackage{cite}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -20,13 +20,12 @@
 
 % Ajuste de rótulos em português
 \addto\captionsbrazil{\renewcommand{\refname}{Referências}}
-\renewcommand{\IEEEkeywordsname}{Palavras-chave}
 
 \begin{document}
 
 \bstctlcite{IEEEexample:BSTcontrol}
 
-\title{Assinatura de pagamentos x402 em um smartwatch Amazfit Bip 6 com Zepp OS}
+\title{Assinatura de pagamentos x402 em um smartwatch com Zepp OS}
 
 \author{\IEEEauthorblockN{Vinicius Testa Passos}
 \IEEEauthorblockA{\textit{Instituto de Tecnologia e Liderança}\\
@@ -45,13 +44,15 @@ bryan.ferreira@prof.inteli.edu.br}}
 
 \maketitle
 
+\begin{otherlanguage}{english}
 \begin{abstract}
-Este artigo apresenta a implementação de pagamentos x402 assinados em um smartwatch Amazfit Bip 6 com Zepp OS, um dispositivo com processador e memória limitados, cujo runtime JavaScript não tem BigInt e que quase não tem funções nativas de criptografia. A assinatura EIP-712 de uma autorização EIP-3009 foi feita no relógio em JS puro, com a aritmética de 256 bits representada em blocos de 26 bits, e o celular foi tratado como um canal não confiável entre o relógio e um servidor de cobrança com middleware x402 e facilitator próprio. No experimento, a assinatura ECDSA na curva secp256k1 levou cerca de 21 s no relógio, de 400 a 700 vezes mais que o mesmo código em um computador de mesa, e o relógio pagou uma cobrança de 0,01 USDT na rede de testes Ethereum Sepolia, com 35,1 s do toque em ``Pagar'' até a confirmação da transação na rede. O código é aberto e serve de ponto de partida para carteiras em dispositivos com poucos recursos.
+This paper presents the implementation of x402 payments signed on an Amazfit Bip 6 smartwatch running Zepp OS, a device with limited processing power and memory, whose JavaScript runtime lacks BigInt and which offers almost no native cryptographic functions. The EIP-712 signature of an EIP-3009 authorization was computed on the watch in pure JavaScript, with 256-bit arithmetic represented in 26-bit limbs, and the phone was treated as an untrusted channel between the watch and an invoicing server with x402 middleware and its own facilitator. In the experiment, the ECDSA signature on the secp256k1 curve took about 21~s on the watch, 400 to 700 times longer than the same code on a desktop computer, and the watch paid an invoice of 0.01 USDT on the Ethereum Sepolia testnet, taking 31.5~s from tapping the ``Pagar'' (Pay) button to the confirmation of the transaction on the network. The code is open source and serves as a starting point for wallets on resource-constrained devices.
 \end{abstract}
 
 \begin{IEEEkeywords}
-x402, EIP-712, EIP-3009, smartwatch, Zepp OS, ECDSA, secp256k1, pagamentos em blockchain
+x402, EIP-712, EIP-3009, smartwatch, Zepp OS, ECDSA, secp256k1, blockchain payments
 \end{IEEEkeywords}
+\end{otherlanguage}
 
 % ---------------------------------------------------------------------------
 \section{Introdução}
@@ -236,7 +237,7 @@ O celular também calcula o endereço da carteira a partir da chave, porque essa
 O servidor tem três rotas:
 
 \begin{itemize}
-  \item \texttt{POST /invoice}: cria a cobrança e exige a chave do lojista. O id da cobrança é o Keccak-256 dos dados dela (pagador, destinatário, token, valor, chainId e data de criação) com um valor aleatório, e é usado como nonce da autorização EIP-3009~\cite{eip3009}. Como o contrato não aceita o mesmo nonce duas vezes, cada cobrança só pode ser paga uma vez.
+  \item \texttt{POST /invoice}: cria a cobrança e exige a chave do lojista. Ao criar a cobrança, o servidor pode enviar uma notificação ao celular do pagador, que o app Zepp repete no relógio. A notificação traz só o valor e a descrição e serve apenas de aviso: quem decide o que assinar é o relógio. O id da cobrança é o Keccak-256 dos dados dela (pagador, destinatário, token, valor, chainId e data de criação) com um valor aleatório, e é usado como nonce da autorização EIP-3009~\cite{eip3009}. Como o contrato não aceita o mesmo nonce duas vezes, cada cobrança só pode ser paga uma vez.
   \item \texttt{GET /invoice}: lista as cobranças pendentes de uma carteira, com a hora do servidor, que o relógio usa para avisar quando o próprio relógio está fora da hora.
   \item \texttt{POST} \nolinkurl{/invoice/:id/payment}: é o recurso protegido pelo x402. Sem o header \texttt{PAYMENT-SIGNATURE}, responde 402 com os requisitos de pagamento no header \texttt{PAYMENT-REQUIRED}.
 \end{itemize}
@@ -270,7 +271,7 @@ No processamento em 32 bits e na assinatura, os mesmos códigos rodaram no Quick
 \paragraph{Pagamento x402.} O experimento seguiu estes passos, numerados como na Figura~\ref{fig:arquitetura}:
 
 \begin{enumerate}
-  \item O lojista cria a cobrança no servidor (\texttt{POST /invoice}, protegido por chave) com pagador, destinatário, valor e descrição. O id da cobrança é usado como nonce da autorização, então cada cobrança só pode ser paga uma vez.
+  \item O lojista cria a cobrança no servidor (\texttt{POST /invoice}, protegido por chave) com pagador, destinatário, valor e descrição, e o servidor avisa o usuário com uma notificação. O id da cobrança é usado como nonce da autorização, então cada cobrança só pode ser paga uma vez.
   \item No relógio, o usuário toca em ``Buscar cobranças'' e o celular consulta as cobranças pendentes da carteira (\texttt{GET /invoice}).
   \item O relógio mostra valor, destinatário completo, descrição, vencimento, rede e contrato do token. Valor e destinatário vêm dos campos que serão assinados, e não da descrição do lojista.
   \item Ao tocar em ``Pagar'', o relógio monta a autorização TransferWithAuthorization com validade de 120 segundos, calcula o hash EIP-712 e assina.
@@ -312,32 +313,35 @@ Cada frame da ZML carrega até 3.584 bytes de dados úteis, e uma mensagem de 4.
 
 \begin{figure*}[!t]
   \centering
-  \includegraphics[width=0.32\linewidth]{figuras/pagamento-1-cobranca.jpeg}\hfill
-  \includegraphics[width=0.32\linewidth]{figuras/pagamento-2-paga.jpeg}\hfill
-  \includegraphics[width=0.32\linewidth]{figuras/pagamento-3-tempos.jpeg}
-  \caption{Tela do relógio no pagamento x402: (a) cobrança; (b) pagamento liquidado, com o hash da transação; (c) tempos por etapa.}
+  \includegraphics[width=0.24\linewidth]{figuras/pagamento-1-notificacao.jpg}\hfill
+  \includegraphics[width=0.24\linewidth]{figuras/pagamento-2-cobranca.jpg}\hfill
+  \includegraphics[width=0.24\linewidth]{figuras/pagamento-3-paga.jpg}\hfill
+  \includegraphics[width=0.24\linewidth]{figuras/pagamento-4-tempos.jpg}
+  \caption{Tela do relógio no pagamento x402: (a) notificação de cobrança nova; (b) cobrança encontrada e conferida; (c) pagamento liquidado, com o hash da transação; (d) tempos por etapa.}
   \label{fig:pagamento}
 \end{figure*}
 
 \subsection{Busca, assinatura e execução da transação}\label{sec:res-pagamento}
 
-O teste no aparelho foi feito em 4 de dezembro de 2026, às 23h07 (horário de Brasília), com uma cobrança de 0,01 USDT (10.000 unidades), validade de 1 hora e descrição ``Café de teste''. A Tabela~\ref{tab:pagamento-tempos} mostra o tempo de cada etapa.
+O teste no aparelho foi feito em 9 de dezembro de 2026, às 11h05 (horário de Brasília). O lojista criou duas cobranças iguais, de 0,01 USDT (10.000 unidades), com validade de 1 hora, janela de 120 segundos para a autorização e descrição ``Café de teste'', às 14:03:38 e às 14:04:35 UTC. A cada cobrança criada, o servidor enviou uma notificação, que apareceu no relógio (Figura~\ref{fig:pagamento}a). O relógio pagou a segunda cobrança. A Tabela~\ref{tab:pagamento-tempos} mostra o tempo de cada etapa.
 
 \input{tabelas/pagamento-tempos}
 
 \subsubsection{Busca da cobrança}
 
-O relógio encontrou a cobrança em 1.006 ms, contando o pedido do endereço da carteira e a consulta ao servidor pelo celular, e mostrou todos os campos na tela (Figura~\ref{fig:pagamento}a). Em seguida montou a curva secp256k1, uma vez, em 13,6 s, antes do toque em ``Pagar''; a curva foi reaproveitada no pagamento.
+O relógio encontrou as duas cobranças pendentes em 2.690 ms, contando o pedido do endereço da carteira e a consulta ao servidor pelo celular, e as duas passaram na conferência do relógio. A tela mostrou o valor, o destinatário completo, a descrição e o vencimento da cobrança (Figura~\ref{fig:pagamento}b). Em seguida o relógio montou a curva secp256k1, uma vez, em 13,6 s, antes do toque em ``Pagar''; a curva foi reaproveitada no pagamento.
 
 \subsubsection{Assinatura}
 
-Do toque em ``Pagar'' até a assinatura pronta foram 21,2 s: 0,62 s para receber a chave, 0,17 s para o hash EIP-712 e 20,3 s para a assinatura ECDSA. Os tempos de hash, curva e assinatura ficaram iguais aos da assinatura medida separadamente (Tabela~\ref{tab:assinatura-tempos}), ou seja, o x402 não aumentou o custo no relógio.
+Do toque em ``Pagar'' até a assinatura pronta foram 21,4 s: 0,61 s para receber a chave, 0,17 s para o hash EIP-712 e 20,5 s para a assinatura ECDSA. Os tempos de hash, curva e assinatura ficaram iguais aos da assinatura medida separadamente (Tabela~\ref{tab:assinatura-tempos}), ou seja, o x402 não aumentou o custo no relógio.
 
 \subsubsection{Execução da transação}
 
-O envio do pagamento e o retorno do resultado levaram 13,9 s. Desses, 12,9 s foram da requisição HTTP entre o celular e o servidor, que inclui a verificação, o envio da transação e a espera pela confirmação na rede. Do toque em ``Pagar'' até o resultado foram 35,1 s, e a autorização terminou com 85 s de sobra na janela de 120 s. Em relação à assinatura sozinha, o tempo a mais é o da liquidação na rede, que fica no servidor.
+O envio do pagamento e o retorno do resultado levaram 10,1 s. Desses, 8,7 s foram da requisição HTTP entre o celular e o servidor, que inclui a conferência do pagamento, a verificação e a liquidação pelo facilitator e a espera pela confirmação na rede. Do toque em ``Pagar'' até o resultado foram 31,5 s, e a autorização terminou com 89 s de sobra na janela de 120 s. Em relação à assinatura sozinha, o tempo a mais é o da liquidação na rede, que fica no servidor.
 
-O relógio mostrou ``PAGA \checkmark'' com o hash da transação (Figura~\ref{fig:pagamento}b) e os tempos por etapa (Figura~\ref{fig:pagamento}c). Na rede, a transação \texttt{0x6b8b9546\ldots805973} foi confirmada com sucesso no bloco 12.273.196 da Ethereum Sepolia. Ela foi enviada pela carteira do facilitator e gerou dois eventos do contrato: \texttt{AuthorizationUsed}, com o nonce igual ao id da cobrança, e \texttt{Transfer} de 10.000 unidades do pagador para o destinatário. O gás (165.366 unidades) foi pago pelo facilitator, e o pagador não gastou ETH. Nos logs do servidor a cobrança aparece criada às 02:07:48 UTC e paga às 02:10:14 UTC.
+O relógio mostrou ``PAGA \checkmark'' com o hash da transação e a indicação de que ela foi liquidada pelo facilitator (Figura~\ref{fig:pagamento}c), e depois os tempos por etapa (Figura~\ref{fig:pagamento}d). Na rede, a transação \texttt{0xa2dbd27c\ldots0020ab7} foi confirmada com sucesso no bloco 12.302.651 da Ethereum Sepolia, às 14:06:12 UTC. Ela chamou a função \texttt{transferWithAuthorization} do contrato do USDT e gerou dois eventos: \texttt{AuthorizationUsed}, com o nonce igual ao id da cobrança paga, e \texttt{Transfer} de 10.000 unidades do pagador para o destinatário. A transação foi enviada pela carteira do facilitator, que no teste era a mesma do destinatário, e o gás (165.342 unidades) foi pago por ela; o pagador não gastou ETH. Nos logs do servidor a cobrança aparece criada às 14:04:35 UTC e paga às 14:06:14 UTC, com o mesmo hash de transação mostrado no relógio.
+
+Uma execução anterior do mesmo fluxo, em 4 de dezembro de 2026, teve uma assinatura de 21,2 s e levou 35,1 s do toque ao resultado. A diferença entre as duas execuções veio quase toda da requisição ao servidor, de 12,9 s naquela execução, ou seja, da liquidação na rede, e não do relógio.
 
 Uma limitação do teste é que o servidor ainda guardava as cobranças em memória, que não é compartilhada entre as instâncias da Vercel. O fluxo funcionou, mas uma cobrança pode sumir se as requisições caírem em instâncias diferentes.
 
@@ -348,7 +352,7 @@ Uma limitação do teste é que o servidor ainda guardava as cobranças em memó
 
 Os resultados mostram que um relógio de entrada, com processador e memória limitados, um runtime JS sem BigInt e quase nenhuma criptografia nativa, consegue assinar uma autorização EIP-712 válida e pagar uma cobrança x402 liquidada na rede. O custo, porém, é alto. A aritmética de 256 bits foi de 400 a 700 vezes mais lenta que o mesmo código em um computador de mesa, enquanto as operações de 32 bits foram cerca de 185 vezes mais lentas. Essa diferença sugere que, além da CPU, pesa a forma como os números grandes são representados em blocos de 26 bits e manipulados pelo interpretador.
 
-Do ponto de vista do usuário, os 35,1 s entre o toque em ``Pagar'' e o resultado são longos para um pagamento presencial, e a tela fica parada durante a assinatura. A janela de 120 s da autorização foi suficiente, com 85 s de sobra, mas uma janela menor que cerca de 60 s correria o risco de vencer antes da liquidação; por isso a política do relógio não aceita janelas menores que esse valor.
+Do ponto de vista do usuário, os 31,5 s entre o toque em ``Pagar'' e o resultado são longos para um pagamento presencial, e a tela fica parada durante a assinatura. A janela de 120 s da autorização foi suficiente, com 89 s de sobra, mas uma janela menor que cerca de 60 s correria o risco de vencer antes da liquidação; por isso a política do relógio não aceita janelas menores que esse valor.
 
 \subsection{Modelo de ameaças}
 
@@ -368,12 +372,12 @@ A montagem da curva custa 13,6 s porque a biblioteca converte as tabelas pré-ca
 
 \subsection{Ameaças à validade}
 
-Os tempos do pagamento vêm de uma única execução, e as medições de cada parte vêm de duas amostras da assinatura e de uma do envio cifrado, todas em um único aparelho e com um único firmware. A variação entre as duas amostras da assinatura ficou abaixo de 4\%, mas não há amostras suficientes para média, mediana e desvio. A memória foi medida no QuickJS de um computador de mesa e não no aparelho, e o consumo de energia não foi medido. A rede entre o celular e o servidor foi uma rede Wi-Fi doméstica, e as cobranças ficaram em memória no servidor.
+Os tempos do pagamento vêm de duas execuções, e as medições de cada parte vêm de duas amostras da assinatura e de uma do envio cifrado, todas em um único aparelho e com um único firmware. A variação entre as duas amostras da assinatura ficou abaixo de 4\%, mas não há amostras suficientes para média, mediana e desvio. A memória foi medida no QuickJS de um computador de mesa e não no aparelho, e o consumo de energia não foi medido. A rede entre o celular e o servidor foi uma rede Wi-Fi doméstica, e as cobranças ficaram em memória no servidor.
 
 % ---------------------------------------------------------------------------
 \section{Conclusão}\label{sec:conclusao}
 
-Este trabalho mostrou que é possível assinar e pagar uma cobrança x402 a partir de um smartwatch de entrada com Zepp OS, mesmo com processador e memória limitados, sem BigInt e quase sem funções nativas de criptografia. O relógio conferiu a cobrança, mostrou o valor e o destinatário, assinou uma autorização EIP-3009 estruturada em EIP-712 em JS puro e enviou o pagamento por um celular tratado como não confiável. O servidor, com um facilitator próprio, liquidou a transferência de USDT na Ethereum Sepolia, e o pagamento levou 35,1 s do toque ao resultado. As medições de cada parte do fluxo mostraram as limitações do aparelho: a assinatura ECDSA levou cerca de 21 s, a montagem da curva 13,6 s, e o runtime difere da documentação em recursos básicos.
+Este trabalho mostrou que é possível assinar e pagar uma cobrança x402 a partir de um smartwatch de entrada com Zepp OS, mesmo com processador e memória limitados, sem BigInt e quase sem funções nativas de criptografia. O relógio conferiu a cobrança, mostrou o valor e o destinatário, assinou uma autorização EIP-3009 estruturada em EIP-712 em JS puro e enviou o pagamento por um celular tratado como não confiável. O servidor, com um facilitator próprio, liquidou a transferência de USDT na Ethereum Sepolia, e o pagamento levou 31,5 s do toque ao resultado. As medições de cada parte do fluxo mostraram as limitações do aparelho: a assinatura ECDSA levou cerca de 21 s, a montagem da curva 13,6 s, e o runtime difere da documentação em recursos básicos.
 
 Como trabalhos futuros ficam: gerar e guardar a chave no próprio relógio, avaliando a fonte de aleatoriedade e a função \texttt{encryptKey}; repetir as medições com mais amostras e medir memória e energia no aparelho; implementar uma assinatura própria e otimizada para a secp256k1; guardar as cobranças em um banco compartilhado entre as instâncias do servidor; e testar o mesmo fluxo em outros relógios. O código do relógio, do celular, do servidor e do contrato é aberto, para servir de ponto de partida a outras carteiras em dispositivos com poucos recursos.
 
