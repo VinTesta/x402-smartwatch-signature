@@ -20,6 +20,10 @@ cd article/overleaf && latexmk -pdf main.tex   # gera main.pdf
 latexmk -c                                     # limpa os arquivos auxiliares
 ```
 
+O `main.pdf` é versionado. O hook `.githooks/pre-commit` recompila o artigo a cada commit e inclui
+o PDF atualizado; ative uma vez por clone com `git config core.hooksPath .githooks`
+(`git commit --no-verify` pula a compilação).
+
 No VS Code, a extensão LaTeX Workshop (`James-Yu.latex-workshop`) compila ao salvar e mostra o
 PDF numa aba ao lado.
 

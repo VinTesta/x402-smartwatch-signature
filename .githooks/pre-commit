@@ -1,0 +1,21 @@
+#!/bin/sh
+# Compila o artigo antes de cada commit e inclui o main.pdf atualizado no commit.
+# Ativar uma vez por clone: git config core.hooksPath .githooks
+# Pular num commit específico: git commit --no-verify
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! command -v latexmk >/dev/null 2>&1; then
+  echo "pre-commit: latexmk não encontrado (sudo apt install latexmk texlive-lang-portuguese)." >&2
+  exit 1
+fi
+
+echo "pre-commit: compilando article/overleaf/main.tex..."
+# -cd: compila de dentro de article/overleaf, onde estão tabelas/, figuras/ e referencias.bib
+if ! latexmk -pdf -cd -interaction=nonstopmode -halt-on-error -quiet article/overleaf/main.tex; then
+  echo "pre-commit: falha ao compilar o artigo; commit cancelado (veja article/overleaf/main.log)." >&2
+  exit 1
+fi
+
+git add article/overleaf/main.pdf

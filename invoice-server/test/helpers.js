@@ -17,6 +17,7 @@ const { APP_CONFIG, CLOCK, INVOICE_STORE, FACILITATOR, CHAIN_READER, NOTIFIER } 
 const { MemoryInvoiceStore } = require("../dist/store/memory.store");
 const { DOMAIN, TYPES } = require("../dist/token/token");
 const { encodeHeader } = require("../dist/x402/x402");
+const { instrumentSigner } = require("../dist/common/timings");
 
 const API_KEY = "chave-de-teste-do-lojista";
 const FACILITATOR_ADDRESS = "0x000000000000000000000000000000000000fAc1";
@@ -99,7 +100,8 @@ function createFakeUsdc() {
 
 /** Facilitator oficial (local) com contadores; `override` troca verify/settle por respostas fixas. */
 function createLocalFacilitator(fakeUsdc) {
-  const scheme = new ExactEvmScheme(fakeUsdc.signer);
+  // Mesmo instrumento do LocalFacilitator: separa conferências, envio e confirmação.
+  const scheme = new ExactEvmScheme(instrumentSigner(fakeUsdc.signer));
   const facilitator = {
     kind: "local",
     calls: { verify: 0, settle: 0 },

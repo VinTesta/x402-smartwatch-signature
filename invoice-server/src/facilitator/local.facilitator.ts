@@ -12,6 +12,7 @@ import { toFacilitatorEvmSigner } from "@x402/evm";
 import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
 import type { Facilitator, SettleResponse, VerifyResponse } from "./facilitator";
 import type { PaymentPayload, PaymentRequirements } from "../x402/x402";
+import { instrumentSigner } from "../common/timings";
 
 export class LocalFacilitator implements Facilitator {
   readonly kind = "local" as const;
@@ -28,8 +29,10 @@ export class LocalFacilitator implements Facilitator {
     const publicClient = createPublicClient({ chain: sepolia, transport });
     const wallet = createWalletClient({ account, chain: sepolia, transport });
     this.address = account.address;
+    // Cada chamada ao nó registra o seu tempo (common/timings.ts): separa conferências, envio da
+    // transação e espera pela confirmação dentro do settle.
     const signer = toFacilitatorEvmSigner(
-      {
+      instrumentSigner({
         address: account.address,
         readContract: (args: any) => publicClient.readContract({ ...args, args: args.args || [] }),
         verifyTypedData: (args: any) => publicClient.verifyTypedData(args),
@@ -37,7 +40,7 @@ export class LocalFacilitator implements Facilitator {
         sendTransaction: (args: any) => wallet.sendTransaction(args),
         waitForTransactionReceipt: (args: any) => publicClient.waitForTransactionReceipt(args),
         getCode: (args: any) => publicClient.getCode(args),
-      } as any,
+      }) as any,
       { confirmationTimeoutMs }
     );
     this.scheme = new ExactEvmScheme(signer);

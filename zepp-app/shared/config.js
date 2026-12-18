@@ -6,7 +6,9 @@ export const DEFAULT_SERVER_URL = 'https://smartwatch-x402-events.vercel.app'
 
 // Chaves do settingsStorage (Settings App <-> Side Service).
 export const SETTINGS_KEY_URL = 'serverUrl'
-export const SETTINGS_KEY_PRIVATE_KEY = 'privateKey'
+// Onde a versão anterior guardava a chave de teste no celular. Desde 2026-12-17 a chave é gerada e
+// guardada no relógio; o Side Service apaga este item ao iniciar, caso ainda exista.
+export const LEGACY_SETTINGS_KEY_PRIVATE_KEY = 'privateKey'
 
 // Rotas do servidor: GET /invoice?payer=.. (lista) e POST /invoice/{id}/payment (x402).
 export const INVOICE_PATH = '/invoice'
@@ -47,9 +49,8 @@ export const POLICY = {
 export const LIST_LIMIT = 5
 
 // Métodos da mensageria relógio <-> Side Service (ZML request/response).
+// Não existe método para chave ou endereço: a carteira vive no relógio (utils/wallet.js).
 export const METHODS = {
-  GET_ADDRESS: 'address.get', // só o endereço da carteira (sem a chave)
-  GET_PRIVATE_KEY: 'key.get', // chave + endereço (só na hora de assinar)
   LIST_INVOICES: 'invoices.list', // params: { payer, limit } -> GET /invoice?payer=..&status=pending
   PAY_INVOICE: 'invoice.pay', // params: { id, paymentPayload } -> POST /invoice/{id}/payment
 }

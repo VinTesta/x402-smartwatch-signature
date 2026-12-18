@@ -13,6 +13,7 @@
   \node[parte, text width=3.25cm] (relogio) {%
     \textbf{Relógio} (Device App)\\
     Amazfit Bip 6, Zepp OS\\[3pt]
+    -- gera e guarda a chave\\
     -- confere a cobrança\\
     -- mostra e pede aprovação\\
     -- calcula o hash EIP-712\\
@@ -23,9 +24,7 @@
     \textbf{Celular} (app Zepp)\\
     Side Service\\[3pt]
     -- repassa as mensagens\\
-    -- deriva o endereço\\
-    -- entrega a chave\\
-    \phantom{-- }(protótipo)};
+    -- não conhece a chave};
 
   \node[interno, text width=2.7cm, right=1.8cm of celular, yshift=9.5mm] (api) {%
     \textbf{API de cobrança}\\

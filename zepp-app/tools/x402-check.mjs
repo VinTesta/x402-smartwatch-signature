@@ -36,9 +36,6 @@ registerHooks({
     if (specifier === '@zeppos/zml/base-side') {
       return { url: pathToFileURL(path.join(here, 'shims/zml-base-side.mjs')).href, shortCircuit: true }
     }
-    if (specifier.endsWith('shared/test-wallet.js')) {
-      return { url: pathToFileURL(path.join(here, 'shims/test-wallet-empty.mjs')).href, shortCircuit: true }
-    }
     if (specifier === 'js-sha3' && context.parentURL && !context.parentURL.includes('/tools/shims/')) {
       return { url: pathToFileURL(path.join(here, 'shims/js-sha3.mjs')).href, shortCircuit: true }
     }
@@ -52,6 +49,7 @@ const { keccak256 } = appRequire('js-sha3')
 const BN = appRequire('bn.js')
 const config = await import(pathToFileURL(path.join(APP, 'shared/config.js')).href)
 const x402 = await import(pathToFileURL(path.join(APP, 'shared/x402.js')).href)
+const { authorizationDigest } = await import(pathToFileURL(path.join(APP, 'shared/eip712.js')).href)
 
 const { hashTypedData, recoverTypedDataAddress } = srvRequire('viem')
 const { privateKeyToAccount, generatePrivateKey } = srvRequire('viem/accounts')
@@ -114,16 +112,16 @@ const start = pageSrc.indexOf('async signAndPay(invoice) {')
 const end = pageSrc.indexOf('return result\n    },', start)
 if (start < 0 || end < 0) throw new Error('signAndPay() não encontrada em page/index.js')
 const body = pageSrc.slice(pageSrc.indexOf('{', start) + 1, end) + 'return result'
-const helpersSrc = pageSrc.slice(pageSrc.indexOf('function shortHex('))
-const view = new Function('formatUnits', 'TOKEN', helpersSrc + '\nreturn { formatInvoice, paymentLines, paymentSummary, shortHex }')(
-  x402.formatUnits,
-  config.TOKEN
-)
+const helpersSrc = pageSrc.slice(pageSrc.indexOf('function compactTimings('))
+const view = new Function(
+  'formatUnits', 'TOKEN', 'logger', 'appendRun',
+  helpersSrc + '\nreturn { formatInvoice, paymentLines, paymentSummary, shortHex, compactTimings, logRun }'
+)(x402.formatUnits, config.TOKEN, { log() {} }, () => {})
 const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
 const signAndPay = new AsyncFn(
   'EC', 'ecUtils', 'keccak256', 'BN', 'EIP712_DOMAIN', 'METHODS', 'POLICY', 'logger', 'crumbs', 'YIELD_MS',
   'curve', 'curveMs', 'checkInvoice', 'buildAuthorization', 'buildPaymentPayload', 'sameAddress',
-  'formatInvoice', 'paymentLines', 'PAY_TIMEOUT_MS', 'invoice',
+  'formatInvoice', 'paymentLines', 'PAY_TIMEOUT_MS', 'authorizationDigest', 'compactTimings', 'invoice',
   body
 )
 const crumbs = { beginStep() {}, clearTrace() {} }
@@ -140,7 +138,9 @@ function newPage(address) {
       page.body = lines.join('\n')
     },
     request: (data) => sideRequest(data.method, data.params),
-    requestPrivateKey: () => sideRequest(config.METHODS.GET_PRIVATE_KEY).then((r) => ({ privateKey: r.privateKey, address: r.address })),
+    // No relógio a chave vem de utils/wallet.js (gerada e guardada nele; testada em tools/wallet-check.mjs).
+    // Aqui, a carteira de teste do cenário. O celular (Side Service) não participa.
+    loadKey: () => Promise.resolve({ privateKey: currentWallet.privateKey, address }),
   }
   return page
 }
@@ -149,13 +149,14 @@ function runSignAndPay(page, invoice, prebuiltCurve) {
   return signAndPay.call(
     page, EC, ecUtils, keccak256, BN, config.EIP712_DOMAIN, config.METHODS, config.POLICY, { log() {} }, crumbs, 0,
     prebuiltCurve, 1234, x402.checkInvoice, x402.buildAuthorization, x402.buildPaymentPayload, x402.sameAddress,
-    view.formatInvoice, view.paymentLines, 90000, invoice
+    view.formatInvoice, view.paymentLines, 90000, authorizationDigest, view.compactTimings, invoice
   )
 }
 
-// Mesma busca do botão "Buscar cobranças" (address.get -> invoices.list -> checkInvoice).
+// Mesma busca do botão "Buscar cobranças" (endereço da carteira do relógio -> invoices.list -> checkInvoice).
+let currentWallet = null
 async function fetchAsWatch() {
-  const { address } = await sideRequest(config.METHODS.GET_ADDRESS)
+  const address = currentWallet.address
   const res = await sideRequest(config.METHODS.LIST_INVOICES, { payer: address, limit: config.LIST_LIMIT })
   if (!res.ok) throw new Error('invoices.list: ' + res.error)
   const accepted = []
@@ -168,11 +169,13 @@ async function fetchAsWatch() {
   return { address, accepted, rejected, serverNow: res.serverNow }
 }
 
-function newWalletInSettings() {
-  const pk = generatePrivateKey()
+// Carteira nova "no relógio" (endereço em minúsculas, como utils/wallet.js grava). O celular só
+// recebe a URL do servidor.
+function newWalletInSettings(pk = generatePrivateKey()) {
   settings.set(config.SETTINGS_KEY_URL, srv.base)
-  settings.set(config.SETTINGS_KEY_PRIVATE_KEY, pk)
-  return privateKeyToAccount(pk)
+  const account = privateKeyToAccount(pk)
+  currentWallet = { privateKey: pk, address: account.address.toLowerCase() }
+  return account
 }
 
 async function merchantCreates(payer, extra = {}) {
@@ -194,9 +197,7 @@ function check(cond, label, detail) {
 
 // ---- Sepolia: um pagamento real, assinado pelo código do relógio ------------------------------
 if (SEPOLIA) {
-  const payer = privateKeyToAccount(process.env.PAYER_PRIVATE_KEY)
-  settings.set(config.SETTINGS_KEY_URL, srv.base)
-  settings.set(config.SETTINGS_KEY_PRIVATE_KEY, process.env.PAYER_PRIVATE_KEY)
+  const payer = newWalletInSettings(process.env.PAYER_PRIVATE_KEY)
   const { res, body: created } = await helpers.createInvoiceVia(
     srv.base,
     { payer: payer.address, amount: '10000', description: 'Assinado pelo código do relógio (x402-check --sepolia)' },
@@ -226,6 +227,14 @@ if (SEPOLIA) {
   await srv.close()
   console.log(failures ? `\n${failures} FALHA(S)` : '\nTUDO OK')
   process.exit(failures ? 1 : 0)
+}
+
+// ---- 0. o celular não tem método de chave nem de endereço ---------------------------------------
+{
+  const r1 = await sideRequest('key.get')
+  const r2 = await sideRequest('address.get')
+  check(!r1.ok && !r2.ok && !('privateKey' in r1), '0: Side Service sem key.get/address.get', { r1, r2 })
+  console.log('0. Side Service não entrega chave nem endereço (métodos removidos)')
 }
 
 // ---- A. pagamentos honestos -----------------------------------------------------------------
@@ -262,7 +271,9 @@ for (let i = 0; i < N; i++) {
     check(p.paymentResponse && p.paymentResponse.success && srv.fakeUsdc.txs.has(p.paymentResponse.transaction), 'A: PAYMENT-RESPONSE com a transação', p) &&
     check(stored.status === 'paid', 'A: cobrança paga no servidor') &&
     check(/PAGA ✓/.test(page.body), 'A: tela mostra PAGA ✓', page.body.slice(0, 200)) &&
-    check(result.steps.length === 5, 'A: 5 etapas')
+    check(result.steps.length === 5, 'A: 5 etapas') &&
+    check(p.serverTimings && typeof p.serverTimings.confirmMs === 'number' && typeof p.serverTimings.verifyMs === 'number', 'A: tempos do servidor chegam ao relógio', p.serverTimings) &&
+    check(view.logRun(invoice, result).server.submitMs === p.serverTimings.submitMs, 'A: linha [run] com os tempos do servidor')
   if (good) okA++
 }
 console.log(`A. ${okA}/${N} pagamentos: assinatura do relógio = viem; payload x402 v2 oficial; facilitator oficial aceitou; liquidado`)

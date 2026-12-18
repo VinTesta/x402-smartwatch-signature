@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { encodeAbiParameters, getAddress, isAddress as isAddressStrict, keccak256 } from "viem";
 import { DOMAIN, TOKEN, isAddress } from "../token/token";
 import { NETWORK, PaymentRequirements, paymentRequirements } from "../x402/x402";
+import type { PaymentTimings } from "../common/timings";
 
 export const ID_RE = /^0x[0-9a-f]{64}$/;
 export const STATUSES = ["pending", "settling", "paid", "expired", "failed"] as const;
@@ -32,6 +33,8 @@ export interface InvoicePayment {
   validAfter?: string;
   validBefore?: string;
   reason?: string;
+  /** Tempos do servidor ao liquidar (common/timings.ts). */
+  timings?: PaymentTimings;
 }
 
 export interface Invoice {

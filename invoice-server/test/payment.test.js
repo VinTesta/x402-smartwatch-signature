@@ -58,6 +58,24 @@ test("pagamento válido: 200 + PAYMENT-RESPONSE; segunda tentativa 409", async (
   assert.equal(listed.invoices[0].status, "paid");
 });
 
+test("pagamento pago traz os tempos do servidor separados (verify, envio, confirmação)", async (t) => {
+  const { srv, wallet, newInvoice } = await setup(t);
+  const inv = await newInvoice();
+  const { res, body } = await pay(srv.base, inv.id, await buildPayment(wallet.account, inv));
+  assert.equal(res.status, 200, JSON.stringify(body));
+  const tm = body.timings;
+  for (const k of ["totalMs", "localCheckMs", "verifyMs", "settleMs", "settleChecksMs", "submitMs", "confirmMs", "storeMs"]) {
+    assert.equal(typeof tm[k], "number", k);
+  }
+  const ops = tm.entries.map((e) => e.op);
+  for (const op of ["local_check", "verify", "settle", "settle.submit", "settle.confirm"]) assert.ok(ops.includes(op), op);
+  assert.ok(ops.some((op) => op.startsWith("verify.rpc.")), "RPC do verify com nome da fase");
+  assert.ok(tm.totalMs >= tm.verifyMs + tm.settleMs);
+  // Gravado na cobrança: a coleta repetida lê depois por GET /invoice.
+  const listed = await (await fetch(`${srv.base}/invoice?payer=${wallet.account.address}&status=paid`)).json();
+  assert.equal(listed.invoices[0].payment.timings.settleMs, tm.settleMs);
+});
+
 test("caminho com barra no fim e endereços em minúsculas (como o relógio manda)", async (t) => {
   const { srv, wallet, newInvoice } = await setup(t);
   const inv = await newInvoice();

@@ -13,7 +13,7 @@
     Düll et al.~\cite{dull2015} & Cortex-M0 & nativa & Curve25519 & 3,6 milhões de ciclos (X25519) & não \\
     BlueWallet~\cite{bamert2014} & token BLE dedicado (STM32F205) & nativa & secp256k1 & < 1 s (assinatura; > 90 s em 8 bits) & Bitcoin \\
     Rafaiani et al.~\cite{rafaiani2022} & Cortex-M4 (180 MHz) & C (micro-ecc) & secp256k1 & $\approx$ 117 ms (assinatura) & Ethereum (Ropsten) \\
-    \textbf{Este trabalho} & \textbf{relógio Amazfit Bip 6} & \textbf{JS interpretado, sem BigInt} & \textbf{secp256k1} & \textbf{$\approx$ 21 s (assinatura)} & \textbf{x402 (Ethereum Sepolia)} \\
+    \textbf{Este trabalho} & \textbf{relógio Amazfit Bip 6} & \textbf{JS interpretado, sem BigInt} & \textbf{secp256k1} & \textbf{20,5 s (mediana de 5 assinaturas)} & \textbf{x402 (Ethereum Sepolia)} \\
     \bottomrule
   \end{tabularx}
 \end{table*}

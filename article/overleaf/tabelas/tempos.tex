@@ -1,0 +1,29 @@
+% Tempos registrados no Bip 6 em cinco execuções (2026-11-24 a 2026-12-17).
+% A e B: assinatura validada pelo servidor, sem liquidação. C e D: pagamento com a chave vinda do
+% celular. E: pagamento com a chave gerada no relógio (fotos em docs/imagens_png_smartwatch/).
+\begin{table*}[!t]
+  \centering
+  \caption{Tempos registrados no Bip 6 em cinco execuções, em segundos. A e B: assinatura validada pelo servidor, sem liquidação (24/11). C e D: pagamento com a chave vinda do celular (04/12 e 09/12). E: pagamento com a chave gerada no relógio (17/12).}
+  \label{tab:tempos}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}Lrrrrrrrrr@{}}
+    \toprule
+    \textbf{Etapa} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E} & \textbf{Mediana} & \textbf{Mín.--máx.} & \textbf{Desktop} & \textbf{Fator} \\
+    \midrule
+    \multicolumn{10}{@{}l}{\textit{Cálculo no relógio (n = 5)}} \\
+    Montar a curva (1 vez por sessão) & 13,6 & 13,6 & 13,6 & 13,6 & 13,5 & 13,6 & 13,5--13,6 & 0,034 & 400 \\
+    Hash EIP-712 & 0,19 & 0,17 & 0,17 & 0,17 & 0,15 & 0,17 & 0,15--0,19 & 0,0035 & 49 \\
+    Assinar (\texttt{sign}) & 21,6 & 20,8 & 20,3 & 20,5 & 20,5 & \textbf{20,5} & 20,3--21,6 & 0,035 & 590 \\
+    Calcular o endereço (1 vez por carteira) & 19,6 & --- & --- & --- & --- & --- & --- & 0,028 & 700 \\
+    \midrule
+    \multicolumn{10}{@{}l}{\textit{Pagamento liquidado na rede (n = 3)}} \\
+    Buscar as cobranças & --- & --- & 1,0 & 2,7 & 0,9 & 1,0 & 0,9--2,7 & --- & --- \\
+    Obter a chave (C e D: do celular; E: do arquivo) & --- & --- & 0,62 & 0,61 & 0,05 & --- & --- & --- & --- \\
+    Do toque à assinatura pronta & --- & --- & 21,2 & 21,4 & 20,8 & 21,2 & 20,8--21,4 & --- & --- \\
+    Enviar e receber o resultado & --- & --- & 13,9 & 10,1 & 5,6 & 10,1 & 5,6--13,9 & --- & --- \\
+    \quad HTTP celular $\leftrightarrow$ servidor & --- & --- & 12,9 & 8,7 & 4,6 & 8,7 & 4,6--12,9 & --- & --- \\
+    Do toque ao resultado & --- & --- & 35,1 & 31,5 & 26,5 & \textbf{31,5} & 26,5--35,1 & --- & --- \\
+    Janela restante (de 120 s) & --- & --- & 85 & 89 & 94 & 89 & 85--94 & --- & --- \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}

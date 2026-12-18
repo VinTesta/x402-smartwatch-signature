@@ -3,29 +3,31 @@
 Mini app Zepp OS para o Amazfit Bip 6: **Device App** (relógio), **Side Service** e **Settings App**
 (os dois últimos rodam no app Zepp do celular).
 
-**Estado (2026-12-01):** pagamento x402 implementado: o relógio lista as cobranças da carteira,
-confere, mostra, assina a autorização EIP-3009 e paga por `POST /invoice/{id}/payment`. Token:
-**USDT (United States Dollar Testa) na Ethereum Sepolia** ([`../contracts/`](../contracts/)), com
-domínio EIP-712 fixo em `shared/config.js`. Validado no Node ponta a ponta e com **pagamento real
-liquidado na Sepolia** assinado pelo código do relógio (`tools/x402-check.mjs --sepolia`); falta
-o teste no aparelho. Resultados da Fase 2 (assinatura EIP-712)
-em [`../docs/fase-2-assinatura-eip712.md`](../docs/fase-2-assinatura-eip712.md).
+**Estado (2026-12-17):** a carteira é **gerada e guardada no relógio**. O celular não recebe, não
+guarda e não digita chave nenhuma (os métodos `key.get` e `address.get` foram removidos). O relógio
+lista as cobranças da carteira, confere, mostra, assina a autorização EIP-3009 e paga por
+`POST /invoice/{id}/payment`. Token: **USDT (United States Dollar Testa) na Ethereum Sepolia**
+([`../contracts/`](../contracts/)), com domínio EIP-712 fixo em `shared/config.js`.
 
 ## Estrutura
 
 | Caminho | Onde roda | O que faz |
 |---|---|---|
 | `app.js` | relógio | `App(BaseApp(...))`: obrigatório para o `BasePage` do ZML funcionar |
-| `page/index.js` | relógio | Tela: "Buscar cobranças", "Próxima", "Pagar". `signAndPay()` monta a autorização, faz o hash EIP-712, assina (secp256k1) e paga |
+| `page/index.js` | relógio | Tela: "Buscar cobranças", "Pagar" (a primeira cobrança aceita), "Pagar todas" (coleta repetida) e "Gerar chave". `signAndPay()` decifra a chave, monta a autorização, faz o hash EIP-712, assina (secp256k1) e paga |
+| `utils/wallet.js` | relógio | Geração da chave (16 saídas do gerador do firmware + keccak256), guarda em `wallet.json` (cifrada com `encryptKey` se o teste passou), endereço calculado no relógio |
+| `utils/native.js` | relógio | Chamadas nativas do `@zos/crypto` (`createChiper`, `encryptKey`) com migalha e lista de bloqueio |
+| `utils/runs.js`, `utils/stats.js` | relógio | Registro dos pagamentos medidos (`runs.json`) e mediana/quartis |
+| `shared/eip712.js` | ambos | Hash EIP-712 da autorização |
 | `page/index.[rs].layout.js`, `utils/layout.js` | relógio | Layout (telas redonda e quadrada) |
 | `utils/crumbs.js` | relógio | Migalhas: grava a etapa da assinatura em arquivo; após um reboot a tela mostra onde parou |
-| `app-side/index.js` | celular | `address.get`, `invoices.list` (`GET /invoice?payer=…&status=pending`), `invoice.pay` (`POST /invoice/{id}/payment` com `PAYMENT-SIGNATURE`), `key.get` (chave de teste, só na hora de assinar) |
-| `setting/index.js` | celular | URL do servidor e chave privada de **teste**; mostra o endereço derivado |
+| `app-side/index.js` | celular | `invoices.list` (`GET /invoice?payer=…&status=pending`) e `invoice.pay` (`POST /invoice/{id}/payment` com `PAYMENT-SIGNATURE`). Só transporte; apaga a chave antiga do `settingsStorage`, se houver |
+| `setting/index.js` | celular | Só a URL do servidor |
 | `shared/config.js` | ambos | Constantes, **domínio EIP-712 fixo**, rede x402, **política de gasto**, métodos da mensageria |
 | `shared/x402.js` | ambos | Conferência da cobrança, autorização EIP-3009 e `PaymentPayload` v2 (puro, sem `BigInt`) |
 | `shared/base64.js` | celular | base64 de JSON em UTF-8 sem `btoa`/`TextEncoder` (headers do x402) |
-| `shared/eth-address.js` | só celular | Endereço a partir da chave (o `getPublic` é caro demais no relógio) |
 | `tools/x402-check.mjs` | Node | Teste ponta a ponta sem o relógio (ver abaixo) |
+| `tools/wallet-check.mjs` | Node | Teste da carteira (`utils/wallet.js`) com `@zos/fs` e `@zos/crypto` simulados |
 
 Bibliotecas: `@zeppos/zml` (mensageria), `elliptic`, `js-sha3`, `bn.js` (JS puro, sem `BigInt`).
 Do `elliptic` importam-se só `lib/elliptic/ec/index.js` e `lib/elliptic/utils.js`: a raiz do pacote
@@ -33,7 +35,7 @@ lê o próprio `package.json`, que o Rollup do Zeus não empacota.
 
 ## Buscar cobranças (relógio)
 
-1. `address.get`: endereço da carteira (calculado no celular; a chave não trafega).
+1. Endereço da carteira: lido de `wallet.json`, no relógio.
 2. `invoices.list`: até 5 cobranças pendentes desta carteira + a hora do servidor.
 3. **Conferência** de cada uma (`checkInvoice`). O relógio recusa, e lista o motivo, cobrança:
    - de outra carteira;
@@ -48,7 +50,8 @@ lê o próprio `package.json`, que o Rollup do Zeus não empacota.
 
 ## Pagar (relógio, `signAndPay`)
 
-1. **Chave:** pede ao celular `{ privateKey, address }`. Confere de novo a carteira e a cobrança.
+1. **Chave:** decifrada no relógio (`unlockKey`: `encryptKey(salt)` XOR o arquivo, conferida pela
+   marca). Confere de novo a carteira e a cobrança.
 2. **Autorização EIP-3009** montada no relógio: `from` = carteira, `to` = `payTo`, `value` =
    `amount`, `validAfter` = `"0"`, `validBefore` = agora + `maxTimeoutSeconds` (120 s),
    `nonce` = id da cobrança. Depois, o hash EIP-712:
@@ -62,14 +65,37 @@ lê o próprio `package.json`, que o Rollup do Zeus não empacota.
 Antes de cada etapa: migalha em arquivo, status na tela e pausa curta. A tela fica acesa durante a
 assinatura. **Não toque no relógio até terminar.**
 
-## Restrições (fase de teste)
+## Carteira no relógio (botão "Gerar chave")
 
-- A chave é digitada no celular e o app Zepp a registra em log: use **somente carteira de teste**.
-  Enquanto for assim, o celular conhece a chave e nada do que o relógio confere protege de verdade.
-  Na versão final a chave será gerada e guardada no relógio.
-- A autorização assinada passa pelo celular e qualquer um pode submetê-la ao contrato. A proteção é
-  o relógio mostrar valor e destinatário antes de assinar. O servidor recusar depois não basta.
-- O endereço vem do celular; um valor falso só causa negação de serviço.
+Um toque faz tudo, com uma linha `[keygen]` no log por etapa e migalha antes de cada uma:
+
+1. Se já existe carteira: confere que a chave decifra e só mostra o endereço. **Trocar de
+   carteira:** tocar em "Gerar chave" de novo em até 5 s; a atual vai para `wallet.old-<hora>.json`
+   (não é apagada) e uma nova é gerada. Se não decifra (o
+   segredo do `encryptKey` mudou), o arquivo vai para `wallet.broken.json` e outra é gerada.
+2. Teste isolado do `encryptKey` (bytes diferentes da entrada, determinístico, entradas diferentes
+   dão saídas diferentes, 32 B dão 32 B, comparação com o teste anterior por hash).
+3. 16 chamadas ao gerador de chaves do firmware (~5 s) combinadas com keccak256 dão a chave. Se o
+   teste passou, ela vai cifrada para `wallet.json` (`ct = d XOR encryptKey(salt)`); senão, em
+   claro, e a tela diz isso.
+4. Curva (~14 s, fica pronta para os pagamentos) e endereço (~20 s, uma vez só). O endereço aparece
+   na tela. Se o relógio reiniciar, tocar de novo retoma: a chave é gravada antes do endereço.
+
+Depois, mintar USDT de teste para o endereço (a carteira não precisa de ETH):
+`node contracts/scripts/mint.mjs 0x<endereço> 100`.
+
+A chave não tem cópia de segurança: desinstalar o app apaga `wallet.json` e a carteira (só rede de
+teste). A autorização assinada passa pelo celular e qualquer um pode submetê-la ao contrato; a
+proteção é o relógio mostrar valor e destinatário antes de assinar.
+
+## Coleta repetida
+
+- **Pagar todas:** com várias cobranças criadas para a carteira
+  (`node --env-file=.env invoice-server/tools/create-invoices.mjs --payer 0x<endereço> --count 10`),
+  paga todas em sequência. Cada pagamento gera uma linha `[run] {...}` no log, com os tempos do
+  relógio e os do servidor (verify, envio da transação, confirmação).
+- Resumo: `node --env-file=.env invoice-server/tools/timings-report.mjs --payer 0x<endereço>
+  --watch-log log-do-bridge.txt --json docs/evidencias/coleta.json`.
 
 ## Como rodar
 
@@ -79,24 +105,14 @@ zeus build
 zeus bridge            # connect → install; deixe aberto para ver os logs do relógio e do celular
 ```
 
-**Carteira e servidor embutidos (desde 2026-12-03).** O Settings App não aparece no app Zepp, então
-a chave de teste e a URL vão embutidas no Side Service, num arquivo gerado a partir do `.env` da
-raiz e **fora do git** (o repositório é público e essa carteira é dona do contrato USDT):
-
-```bash
-node zepp-app/tools/gen-test-wallet.mjs   # gera zepp-app/shared/test-wallet.js
-cd zepp-app && zeus build                 # a chave vai só para o bundle do celular (app-side), não para o relógio
-```
-
-Os valores embutidos têm prioridade sobre o Settings App (que pode guardar chave/URL antigas sem dar
-para ver). Sem o arquivo gerado, o build falha: copie `shared/test-wallet.example.js` ou rode o
-gerador. A tela do relógio mostra a carteira e o servidor consultados.
+A URL do servidor vem do Settings App ou, sem ela, de `DEFAULT_SERVER_URL` (`shared/config.js`).
 
 ### Teste no Node (sem o relógio)
 
 Com `npm install` feito aqui e em `../invoice-server`:
 
 ```bash
+node zepp-app/tools/wallet-check.mjs                        # carteira do relógio (geração, guarda, endereço)
 node zepp-app/tools/x402-check.mjs 50                       # na raiz do repositório; chain falsa
 node --env-file=.env zepp-app/tools/x402-check.mjs --sepolia # 1 pagamento REAL na Sepolia (0,01 USDT)
 ```

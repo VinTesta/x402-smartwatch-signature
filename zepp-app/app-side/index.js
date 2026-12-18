@@ -1,33 +1,17 @@
 // Side Service (roda dentro do app Zepp no celular).
 // Papel: transporte. Lista as cobranças da carteira e entrega ao servidor o pagamento que o
 // RELÓGIO montou e assinou (x402: header PAYMENT-SIGNATURE). O celular não decide nada: não
-// conhece o que é válido, só repassa. Também entrega ao relógio a chave privada de TESTE salva no
-// Settings App (concessão da fase de teste).
+// conhece o que é válido, só repassa. Desde 2026-12-17 o celular também não conhece a chave: ela é
+// gerada e guardada no relógio (utils/wallet.js), e o endereço chega aqui só como parâmetro da busca.
 import { BaseSideService, settingsLib } from '@zeppos/zml/base-side'
-import {
-  DEFAULT_SERVER_URL,
-  SETTINGS_KEY_URL,
-  SETTINGS_KEY_PRIVATE_KEY,
-  INVOICE_PATH,
-  paymentPath,
-  METHODS,
-} from '../shared/config.js'
-import { addressFromPrivateKey } from '../shared/eth-address.js'
+import { DEFAULT_SERVER_URL, SETTINGS_KEY_URL, LEGACY_SETTINGS_KEY_PRIVATE_KEY, INVOICE_PATH, paymentPath, METHODS } from '../shared/config.js'
 import { jsonToBase64, base64ToJson } from '../shared/base64.js'
-// Carteira de TESTE e URL embutidas (arquivo gerado, fora do git: tools/gen-test-wallet.mjs).
-// Têm PRIORIDADE sobre o Settings App, que não aparece no app Zepp e pode guardar valores antigos
-// da Fase 2 sem que dê para ver ou apagar (2026-12-03).
-import { TEST_PRIVATE_KEY, TEST_SERVER_URL } from '../shared/test-wallet.js'
 
 const HTTP_TIMEOUT_MS = 60000
 
 function serverUrl() {
   const fromSettings = settingsLib.getItem(SETTINGS_KEY_URL)
-  const url = (
-    String(TEST_SERVER_URL || '').trim() ||
-    (fromSettings && String(fromSettings).trim()) ||
-    DEFAULT_SERVER_URL
-  ).replace(/\/+$/, '')
+  const url = ((fromSettings && String(fromSettings).trim()) || DEFAULT_SERVER_URL).replace(/\/+$/, '')
   // O fetch do iOS rejeita URL sem esquema ("URL incompatível"): assume https.
   if (url && !/^https?:\/\//i.test(url)) return 'https://' + url
   return url
@@ -143,42 +127,6 @@ async function payInvoice(params) {
   return { ok: true, httpStatus: res.status, ms, body, paymentResponse }
 }
 
-// Chave privada do Settings App + endereço derivado aqui no celular (o getPublic é caro
-// demais no relógio). A chave nunca é logada.
-function readKeyAndAddress() {
-  const embedded = String(TEST_PRIVATE_KEY || '').trim()
-  const raw = embedded || String(settingsLib.getItem(SETTINGS_KEY_PRIVATE_KEY) || '').trim()
-  const source = embedded ? 'embutida' : 'Settings App'
-  if (!raw) return { ok: false, error: 'chave privada não configurada (shared/test-wallet.js ou Settings App)' }
-  const hex = raw.indexOf('0x') === 0 ? raw.slice(2) : raw
-  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
-    return { ok: false, error: 'chave privada inválida: esperado 32 bytes em hex' }
-  }
-  const privateKey = '0x' + hex.toLowerCase()
-  let address
-  try {
-    address = addressFromPrivateKey(privateKey)
-  } catch (e) {
-    return { ok: false, error: 'falha ao derivar o endereço: ' + errorMessage(e) }
-  }
-  return { ok: true, privateKey, address, source }
-}
-
-// key.get: chave + endereço (o relógio pede só na hora de assinar).
-function getPrivateKey() {
-  const out = readKeyAndAddress()
-  if (out.ok) console.log('[side] key.get: endereço ' + out.address + ' (chave ' + out.source + ')')
-  return out
-}
-
-// address.get: só o endereço, sem a chave (usado para listar as cobranças).
-function getAddress() {
-  const out = readKeyAndAddress()
-  if (!out.ok) return out
-  console.log('[side] address.get: ' + out.address + ' (chave ' + out.source + ')')
-  return { ok: true, address: out.address, source: out.source }
-}
-
 function respondAsync(promise, res, label) {
   promise
     .then((out) => res(null, out))
@@ -191,6 +139,11 @@ function respondAsync(promise, res, label) {
 AppSideService(
   BaseSideService({
     onInit() {
+      // Apaga a chave de teste que versões anteriores guardavam no celular (se ainda houver).
+      if (settingsLib.getItem(LEGACY_SETTINGS_KEY_PRIVATE_KEY)) {
+        settingsLib.setItem(LEGACY_SETTINGS_KEY_PRIVATE_KEY, '')
+        console.log('[side] chave antiga apagada do settingsStorage do celular')
+      }
       console.log('[side] init, servidor = ' + (serverUrl() || '(não configurado)'))
     },
 
@@ -202,21 +155,12 @@ AppSideService(
         case METHODS.PAY_INVOICE:
           return respondAsync(payInvoice(req.params), res, METHODS.PAY_INVOICE)
 
-        case METHODS.GET_ADDRESS:
-          res(null, getAddress())
-          return
-
-        case METHODS.GET_PRIVATE_KEY:
-          res(null, getPrivateKey())
-          return
-
         default:
           res(null, { ok: false, error: 'método desconhecido: ' + req.method })
       }
     },
 
     onSettingsChange({ key }) {
-      // Não loga o valor: pode ser a chave privada.
       console.log('[side] settings alterado: ' + key)
     },
 

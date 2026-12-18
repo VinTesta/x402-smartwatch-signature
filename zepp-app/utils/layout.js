@@ -31,10 +31,11 @@ export const TITLE = {
   text: 'Cobranças x402',
 }
 
-export const BUTTON_COUNT = 3
+// Tela principal: Buscar cobranças, Pagar, Pagar todas, Gerar chave.
+export const BUTTON_COUNT = 4
 const BTN_Y0 = px(66)
-const BTN_H = px(58)
-const BTN_GAP = px(12)
+const BTN_H = px(50)
+const BTN_GAP = px(8)
 
 export function buttonStyle(index, text, variant) {
   const sign = variant === 'sign'

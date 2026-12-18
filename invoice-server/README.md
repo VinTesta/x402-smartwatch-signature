@@ -144,12 +144,24 @@ Na Vercel, **sem Upstash as cobranças não persistem** (cada invocação pode s
 
 ```bash
 npm install
-npm test                                              # build (tsc) + 36 testes: app Nest real, só a infraestrutura trocada
+npm test                                              # build (tsc) + 37 testes: app Nest real, só a infraestrutura trocada
 npm start                                             # build + http://localhost:3000 (lê ../.env)
 node --env-file=../.env tools/facilitator-check.mjs   # /verify contra o contrato real (não gasta nada; precisa do build)
 node --env-file=../.env tools/pay.mjs --server http://localhost:3000   # pagamento REAL (0,01 USDT)
 PAYER_PRIVATE_KEY=0x… node tools/sign-payment.mjs <url> <id>          # header PAYMENT-SIGNATURE para curl
+node --env-file=../.env tools/create-invoices.mjs --payer 0x<relógio> --count 10   # cobranças para a coleta repetida (exige Upstash)
+node --env-file=../.env tools/timings-report.mjs --payer 0x<relógio> --watch-log bridge.txt --json coleta.json  # mediana, quartis, CV
 ```
+
+### Tempos do pagamento (desde 2026-12-17)
+
+Cada `POST /invoice/{id}/payment` mede as próprias etapas (`src/common/timings.ts`, com
+`AsyncLocalStorage`): conferência local, `verify` do facilitator e, dentro do `settle`, as
+conferências no nó, o **envio da transação** (`writeContract`, até o hash) e a **espera pela
+confirmação** (`waitForTransactionReceipt`), além do tempo no armazenamento. O resumo volta no corpo
+da resposta (`timings`) e fica gravado em `invoice.payment.timings`; com o Upstash, sobrevive às
+invocações da Vercel e é lido depois por `tools/timings-report.mjs`. A diferença entre o HTTP medido
+no celular e o `totalMs` do servidor é a rede, o TLS e a partida a frio da função.
 
 ## Vercel
 

@@ -21,3 +21,6 @@ dist/
 
 # carteira de teste embutida no Side Service (gerada de .env por zepp-app/tools/gen-test-wallet.mjs)
 zepp-app/shared/test-wallet.js
+
+# instruções locais para agente de IA
+CLAUDE.md

@@ -13,6 +13,7 @@ import { effectiveStatus, ID_RE, Invoice, InvoicePayment, publicInvoice, SETTLIN
 import type { InvoiceStore } from "../store/invoice-store";
 import { Authorization, decodeHeader, encodeHeader, HEADERS, PaymentPayload, paymentRequired, paymentRequirements } from "../x402/x402";
 import { checkPayment } from "./payment-check";
+import { inPhase, PaymentTimings, summarize, timed, withTimings } from "../common/timings";
 
 const LOCK_TTL_SECONDS = SETTLING_STALE_SECONDS;
 const NONCE_ALREADY_USED = "invalid_exact_evm_nonce_already_used";
@@ -46,10 +47,15 @@ export class PaymentsService {
    * @param signatureHeader valor do header PAYMENT-SIGNATURE (ou undefined)
    * @param origin origem pública da requisição, para o campo resource do x402
    */
-  async pay(rawId: string, signatureHeader: string | undefined, origin: string): Promise<PaymentResult> {
+  pay(rawId: string, signatureHeader: string | undefined, origin: string): Promise<PaymentResult> {
+    // Cada requisição tem o seu coletor de tempos (common/timings.ts).
+    return withTimings(() => this.payTimed(rawId, signatureHeader, origin));
+  }
+
+  private async payTimed(rawId: string, signatureHeader: string | undefined, origin: string): Promise<PaymentResult> {
     const id = String(rawId || "").toLowerCase();
     if (!ID_RE.test(id)) throw new ApiError(400, "invalid_id", "id da cobrança inválido: esperado 0x + 64 hex");
-    const invoice = await this.store.get(id);
+    const invoice = await timed("store.get", () => this.store.get(id));
     if (!invoice) throw new ApiError(404, "invoice_not_found", "cobrança não encontrada");
 
     const nowMs = this.clock.now();
@@ -70,24 +76,24 @@ export class PaymentsService {
       return this.paymentRequired(invoice, resourceUrl, nowSec, { error: "invalid_payment_header", message: e.message });
     }
 
-    const local = await checkPayment(invoice, payload, nowSec);
+    const local = await timed("local_check", () => checkPayment(invoice, payload, nowSec));
     if (!local.ok) {
       this.logger.log(`${id} recusado localmente: ${local.error}`);
       return this.paymentRequired(invoice, resourceUrl, nowSec, local);
     }
     const authorization = local.authorization!;
 
-    if (!(await this.store.acquireLock(id, LOCK_TTL_SECONDS))) {
+    if (!(await timed("store.lock", () => this.store.acquireLock(id, LOCK_TTL_SECONDS)))) {
       throw new ApiError(409, "settlement_in_progress", "já existe uma liquidação em andamento para esta cobrança");
     }
     try {
-      const current = (await this.store.get(id))!;
+      const current = (await timed("store.get", () => this.store.get(id)))!;
       this.assertPayable(current, this.clock.now());
       const requirements = paymentRequirements(current);
 
       let verify: VerifyResponse;
       try {
-        verify = await this.facilitator.verify(payload, requirements);
+        verify = await timed("verify", () => inPhase("verify", () => this.facilitator.verify(payload, requirements)));
       } catch (e: any) {
         throw new ApiError(502, "facilitator_unavailable", "o facilitator não respondeu ao /verify: " + e.message);
       }
@@ -107,12 +113,12 @@ export class PaymentsService {
 
       current.status = "settling";
       current.settlingSince = new Date(this.clock.now()).toISOString();
-      await this.store.save(current);
+      await timed("store.save", () => this.store.save(current));
 
       let settle: SettleResponse | null = null;
       let settleError: Error | null = null;
       try {
-        settle = await this.facilitator.settle(payload, requirements);
+        settle = await timed("settle", () => inPhase("settle", () => this.facilitator.settle(payload, requirements)));
       } catch (e: any) {
         settleError = e;
       }
@@ -143,7 +149,7 @@ export class PaymentsService {
         facilitator: settle!,
       });
     } finally {
-      await this.store.releaseLock(id).catch((e: Error) => this.logger.warn(`falha ao liberar a trava: ${e.message}`));
+      await timed("store.unlock", () => this.store.releaseLock(id)).catch((e: Error) => this.logger.warn(`falha ao liberar a trava: ${e.message}`));
     }
   }
 
@@ -167,6 +173,7 @@ export class PaymentsService {
         checks: failure.checks,
         facilitator: failure.facilitator,
         now: nowSec,
+        timings: summarize(),
       },
       headers: { [HEADERS.paymentRequired]: encodeHeader(required) },
     };
@@ -175,18 +182,23 @@ export class PaymentsService {
   private async finishPaid(invoice: Invoice, authorization: Authorization, receipt: InvoicePayment): Promise<PaymentResult> {
     invoice.status = "paid";
     delete invoice.settlingSince;
+    // Tempos gravados junto com a cobrança paga (no Upstash, sobrevivem às invocações da Vercel):
+    // a coleta repetida é lida depois por GET /invoice e resumida por tools/timings-report.mjs.
+    // O save final fica de fora (acontece depois do resumo).
+    const timings: PaymentTimings = summarize();
     invoice.payment = {
       ...receipt,
       settledAt: new Date(this.clock.now()).toISOString(),
       validAfter: String(authorization.validAfter),
       validBefore: String(authorization.validBefore),
+      timings,
     };
-    await this.store.save(invoice);
+    await timed("store.save", () => this.store.save(invoice));
     this.logger.log(`${invoice.id} paga via ${receipt.via}: ${receipt.transaction}`);
     const paymentResponse = { success: true, transaction: receipt.transaction, network: receipt.network, payer: receipt.payer };
     return {
       status: 200,
-      body: { ok: true, transaction: receipt.transaction, invoice: publicInvoice(invoice, this.clock.now()) },
+      body: { ok: true, transaction: receipt.transaction, invoice: publicInvoice(invoice, this.clock.now()), timings },
       headers: { [HEADERS.paymentResponse]: encodeHeader(paymentResponse) },
     };
   }
