@@ -1,6 +1,21 @@
 {
+  "framework": null,
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": "public",
   "rewrites": [
-    { "source": "/invoice", "destination": "/api/invoice" },
-    { "source": "/validate", "destination": "/api/validate" }
-  ]
+    {
+      "source": "/:path*/",
+      "destination": "/api/nest?__path=:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/nest?__path=:path*"
+    }
+  ],
+  "functions": {
+    "api/nest.js": {
+      "maxDuration": 60,
+      "includeFiles": "dist/**"
+    }
+  }
 }

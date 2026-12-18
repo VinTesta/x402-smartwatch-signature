@@ -1,7 +1,7 @@
 # x402 no Zepp OS: assinatura de pagamentos em um smartwatch
 
 Pesquisa e implementação de um **assinante de pagamentos [x402](https://www.x402.org/)** rodando em um
-**Amazfit Bip 6 (Zepp OS)**: o relógio guarda a chave, mostra o pagamento, coleta a aprovação do
+**Amazfit Bip 6 (Zepp OS)**: o relógio gera e guarda a chave, mostra o pagamento, coleta a aprovação do
 usuário e assina a autorização EIP-3009/EIP-712 com ECDSA secp256k1, em JavaScript puro e sem `BigInt`.
 O celular (app Zepp) apenas transporta as mensagens até o servidor de cobrança.
 
@@ -10,8 +10,9 @@ O celular (app Zepp) apenas transporta as mensagens até o servidor de cobrança
 | Pasta | Conteúdo |
 |---|---|
 | [`article/`](article/) | O artigo, versionado |
-| [`invoice-server/`](invoice-server/) | Servidor HTTP de cobrança com middleware x402 |
+| [`invoice-server/`](invoice-server/) | Servidor HTTP de cobrança x402 (cria, lista e recebe pagamentos) com facilitator próprio |
 | [`zepp-app/`](zepp-app/) | Mini app Zepp OS: Device App (relógio) + Side Service e Settings App (celular) |
+| [`contracts/`](contracts/) | Token de pagamento: USDT (United States Dollar Testa), ERC-20 com EIP-3009 na Ethereum Sepolia |
 | [`docs/`](docs/) | Documentação de apoio (inclui as [referências](docs/referencias.md)) |
 
 ## Arquitetura
@@ -34,7 +35,16 @@ O celular (app Zepp) apenas transporta as mensagens até o servidor de cobrança
   `elliptic`/`js-sha3`/`bn.js` (~21 s) e o servidor a valida com `viem` (VÁLIDA ✓, 22 s do toque ao
   veredito). Resultados parciais e decisões em
   [`docs/fase-2-assinatura-eip712.md`](docs/fase-2-assinatura-eip712.md).
-- **Fase 3:** pagamento x402 ponta a ponta na Base Sepolia.
+- **Fase 3 (dez. 2026):** pagamento x402 v2 ponta a ponta na **Ethereum Sepolia**, com um token
+  próprio ([`contracts/`](contracts/)) e facilitator próprio no servidor. Pagamento real liquidado
+  on-chain a partir do relógio em 2026-12-04 e 2026-12-09 (versão do artigo entregue em 2026-12-09).
+- **Correções da avaliação (a partir de 2026-12-17):** a chave passa a ser **gerada no relógio**
+  (16 saídas do gerador de chaves do firmware combinadas com keccak256) e guardada no arquivo do app,
+  cifrada com o `encryptKey` do firmware quando ele passa no teste; o celular não conhece mais a
+  chave. O servidor separa nos tempos do pagamento a verificação, o envio da transação e a espera
+  pela confirmação, e grava esses tempos na cobrança (Upstash). O relógio ganhou o botão "Gerar chave"
+  e o "Pagar todas" para a coleta repetida (mediana e quartis). Ver
+  [`zepp-app/README.md`](zepp-app/README.md).
 
 ## Registros dos testes no aparelho (Fase 2)
 

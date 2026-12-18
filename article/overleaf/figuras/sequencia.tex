@@ -1,0 +1,42 @@
+% Diagrama de sequência do pagamento x402 (TikZ). Incluído em main.tex com \input{figuras/sequencia}.
+\begin{tikzpicture}[
+    font=\scriptsize,
+    >={Latex[length=1.4mm]},
+    ator/.style={draw, rounded corners=1.5pt, fill=black!5, inner sep=2.5pt, font=\scriptsize\bfseries},
+    msg/.style={->, semithick},
+    resp/.style={->, semithick, dashed},
+    txt/.style={font=\scriptsize, inner sep=1.2pt, align=center},
+    nota/.style={draw, fill=white, rounded corners=1.5pt, inner sep=2.5pt, align=left, font=\scriptsize},
+  ]
+  % posições das linhas de vida (cm)
+  \def\xR{0} \def\xC{1.95} \def\xS{4.2} \def\xF{6.15} \def\xN{7.85}
+  \def\yfim{-9.05}
+  \node[ator] (R) at (\xR,0) {Relógio};
+  \node[ator] (C) at (\xC,0) {Celular};
+  \node[ator] (S) at (\xS,0) {Servidor};
+  \node[ator] (F) at (\xF,0) {Facilitator};
+  \node[ator] (N) at (\xN,0) {Rede};
+  \foreach \x in {\xR,\xC,\xS,\xF,\xN} \draw[black!45] (\x,-0.25) -- (\x,\yfim);
+
+  % buscar cobranças
+  \draw[msg]  (\xR,-0.75) -- node[txt, above] {buscar cobranças} (\xC,-0.75);
+  \draw[msg]  (\xC,-1.20) -- node[txt, above] {\texttt{GET /invoice}} (\xS,-1.20);
+  \draw[resp] (\xS,-1.75) -- node[txt, above] {cobranças e requisitos} (\xC,-1.75);
+  \draw[resp] (\xC,-2.20) -- node[txt, above] {cobranças} (\xR,-2.20);
+
+  % no relógio
+  \node[nota, anchor=north west] at (-0.45,-2.45) {confere e mostra a cobrança;\\o usuário toca em ``Pagar'';\\hash EIP-712 e assinatura ECDSA};
+
+  % pagamento
+  \draw[msg]  (\xR,-4.15) -- node[txt, above] {pagamento assinado} (\xC,-4.15);
+  \draw[msg]  (\xC,-4.75) -- node[txt, above] {\texttt{POST .../payment}} node[txt, below] {\texttt{PAYMENT-SIGNATURE}} (\xS,-4.75);
+  \node[nota, anchor=north west] at (\xS-0.4,-5.2) {confere com a cobrança};
+  \draw[msg]  (\xS,-6.05) -- node[txt, above] {verificar} (\xF,-6.05);
+  \draw[msg]  (\xF,-6.45) -- node[txt, above] {simular} (\xN,-6.45);
+  \draw[msg]  (\xS,-6.95) -- node[txt, above] {liquidar} (\xF,-6.95);
+  \draw[msg]  (\xF,-7.35) -- node[txt, above] {transação} (\xN,-7.35);
+  \draw[resp] (\xN,-7.80) -- node[txt, above] {recibo} (\xF,-7.80);
+  \draw[resp] (\xF,-8.20) -- node[txt, above] {hash} (\xS,-8.20);
+  \draw[resp] (\xS,-8.60) -- node[txt, above] {\texttt{200}} node[txt, below] {\texttt{PAYMENT-RESPONSE}} (\xC,-8.60);
+  \draw[resp] (\xC,-8.60) -- node[txt, above] {paga + hash} (\xR,-8.60);
+\end{tikzpicture}
