@@ -15,7 +15,7 @@ lista as cobranças da carteira, confere, mostra, assina a autorização EIP-300
 |---|---|---|
 | `app.js` | relógio | `App(BaseApp(...))`: obrigatório para o `BasePage` do ZML funcionar |
 | `page/index.js` | relógio | Tela: "Buscar cobranças", "Pagar" (a primeira cobrança aceita), "Pagar todas" (coleta repetida) e "Gerar chave". `signAndPay()` decifra a chave, monta a autorização, faz o hash EIP-712, assina (secp256k1) e paga |
-| `utils/wallet.js` | relógio | Geração da chave (16 saídas do gerador do firmware + keccak256), guarda em `wallet.json` (cifrada com `encryptKey` se o teste passou), endereço calculado no relógio |
+| `utils/wallet.js` | relógio | Geração da chave (16 saídas do gerador do firmware + keccak256), guarda em `wallet.json` (sem cifra no Bip 6: o `encryptKey` reiniciou o relógio e está desligado), endereço calculado no relógio |
 | `utils/native.js` | relógio | Chamadas nativas do `@zos/crypto` (`createChiper`, `encryptKey`) com migalha e lista de bloqueio |
 | `utils/runs.js`, `utils/stats.js` | relógio | Registro dos pagamentos medidos (`runs.json`) e mediana/quartis |
 | `shared/eip712.js` | ambos | Hash EIP-712 da autorização |
@@ -50,8 +50,8 @@ lê o próprio `package.json`, que o Rollup do Zeus não empacota.
 
 ## Pagar (relógio, `signAndPay`)
 
-1. **Chave:** decifrada no relógio (`unlockKey`: `encryptKey(salt)` XOR o arquivo, conferida pela
-   marca). Confere de novo a carteira e a cobrança.
+1. **Chave:** lida do arquivo no relógio e conferida pela marca (`unlockKey`; o caminho cifrado,
+   `encryptKey(salt)` XOR o arquivo, existe no código mas está desligado no Bip 6). Confere de novo a carteira e a cobrança.
 2. **Autorização EIP-3009** montada no relógio: `from` = carteira, `to` = `payTo`, `value` =
    `amount`, `validAfter` = `"0"`, `validBefore` = agora + `maxTimeoutSeconds` (120 s),
    `nonce` = id da cobrança. Depois, o hash EIP-712:
@@ -74,7 +74,10 @@ Um toque faz tudo, com uma linha `[keygen]` no log por etapa e migalha antes de 
    (não é apagada) e uma nova é gerada. Se não decifra (o
    segredo do `encryptKey` mudou), o arquivo vai para `wallet.broken.json` e outra é gerada.
 2. Teste isolado do `encryptKey` (bytes diferentes da entrada, determinístico, entradas diferentes
-   dão saídas diferentes, 32 B dão 32 B, comparação com o teste anterior por hash).
+   dão saídas diferentes, 32 B dão 32 B, comparação com o teste anterior por hash). **No Bip 6
+   (firmware 4.6.0.3) a função reiniciou o relógio com `Uint8Array` e com `ArrayBuffer`; por isso a
+   lista de formatos está vazia (`ENCRYPTKEY_FORMATS = []`), o teste falha sem chamar a função e a
+   chave fica em claro.**
 3. 16 chamadas ao gerador de chaves do firmware (~5 s) combinadas com keccak256 dão a chave. Se o
    teste passou, ela vai cifrada para `wallet.json` (`ct = d XOR encryptKey(salt)`); senão, em
    claro, e a tela diz isso.
