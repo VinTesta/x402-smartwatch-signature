@@ -8,7 +8,7 @@ Compilar com pdfLaTeX + BibTeX (padrão do Overleaf; o `IEEEtran` já vem no TeX
 | `main.tex` | Texto do artigo |
 | `referencias.bib` | Referências no estilo `IEEEtran.bst` (numeradas pela ordem de citação); o bloco `@IEEEtranBSTCTL` troca "[Online]. Available:" por "Disponível em:" |
 | `tabelas/*.tex` | Uma tabela por arquivo, incluída com `\input{}`; as largas usam `table*` (ocupam as duas colunas) |
-| `figuras/` | Fotos da tela do relógio no pagamento x402 de 2026-12-04; figuras em TikZ: `arquitetura.tex` (arquitetura do sistema) e `sequencia.tex` (sequência de mensagens), incluídas por `*-figura.tex` |
+| `figuras/` | Fotos da tela do relógio na geração da chave e no pagamento x402 de 2026-12-17 (`chave-*.png`, `pagamento-*.png`); figuras em TikZ: `arquitetura.tex` (arquitetura do sistema) e `sequencia.tex` (sequência de mensagens), incluídas por `*-figura.tex` |
 
 ## Compilar localmente
 
